@@ -170,6 +170,26 @@
   border-bottom: 1px solid var(--line);
   font-size: var(--step--1);
 }
+/* The photos we need before writing an estimate. Hairline rows numbered
+   01/02/03 like the legal contents list. list-style:none strips list
+   semantics in Safari, hence role="list" on the markup. */
+.form__photos {
+  list-style: none; counter-reset: photo;
+  margin-block: var(--space-1);
+  border-top: 1px solid var(--line-soft);
+}
+.form__photos li {
+  counter-increment: photo;
+  position: relative;
+  padding: 0.45rem 0 0.45rem 2.5rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+.form__photos li::before {
+  content: counter(photo, decimal-leading-zero);
+  position: absolute; left: 0; top: 0.45rem;
+  font-family: var(--f-data); letter-spacing: 0.14em; color: var(--silver-dim);
+}
+.form__photos strong { color: var(--white); font-weight: 600; }
 .form__submit { padding-top: var(--space-3); display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
 /* Functional text beside the submit button, not decoration, so it takes
    --silver at 7.41:1 rather than --silver-dim at 3.42:1. */
@@ -400,10 +420,21 @@
 
         <div class="form__note">
           <span class="data data--live">Photos</span>
-          <p>Photos speed up your estimate. After you submit, please send
-          pictures of the damage to
-          <a href="mailto:mikeknightcustoms@hotmail.com?subject=Damage%20Photos%20-%20Quote%20Request" style="color: var(--mkc-green); text-decoration: underline; text-underline-offset: 3px;">mikeknightcustoms@hotmail.com</a>.
-          Include your name and vehicle in the email so we can match it to your intake.</p>
+          <div>
+            <p>To write your estimate, we need photos of:</p>
+            <ol class="form__photos" role="list">
+              <li><strong>The VIN.</strong> Look through the windshield on the
+              driver's side, or check the sticker in the driver's door jamb.</li>
+              <li><strong>All four corners.</strong> One from each corner, with
+              the whole vehicle in the shot.</li>
+              <li><strong>The damage.</strong> Every damaged area, up close and
+              from a few steps back.</li>
+            </ol>
+            <p>After you submit, email them to
+            <a href="mailto:mikeknightcustoms@hotmail.com?subject=Damage%20Photos%20-%20Quote%20Request" style="color: var(--mkc-green); text-decoration: underline; text-underline-offset: 3px;">mikeknightcustoms@hotmail.com</a>.
+            Include your name and vehicle in the email so we can match them to
+            your intake.</p>
+          </div>
         </div>
 
         <div class="form__submit">
@@ -652,7 +683,7 @@
           // reset() empties the hidden attribution fields too, so put them
           // back for anyone who submits a second vehicle.
           if (m) m.stamp();
-          show('Received. We\'ll get back to you within one business day. Send damage photos to mikeknightcustoms@hotmail.com when you can.', true);
+          show('Received. We\'ll get back to you within one business day. Next, email your photos (VIN, four corners, damage) to mikeknightcustoms@hotmail.com.', true);
         } else {
           if (m) m.error('endpoint');
           show((r.json && r.json.message) || 'Something went wrong. Please call (530) 214-9949.', false);
