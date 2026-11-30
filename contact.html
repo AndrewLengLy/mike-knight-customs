@@ -439,7 +439,7 @@
 
         <div class="form__submit">
           <button class="btn btn--primary" type="submit">Submit Intake <span class="arrow">→</span></button>
-          <span class="data">Response within one business day</span>
+          
         </div>
 
         <p class="form__privacy">We use what you send here to write your estimate
@@ -453,7 +453,6 @@
     <!-- SHOP INFO -->
     <aside class="intake__info reveal" aria-label="Shop location and hours">
       <div>
-        <p class="eyebrow">The Shop</p>
         <dl class="readout" style="margin-top: var(--space-2);">
           <div class="readout__row"><dt>Address</dt><dd>2961 CA-32, Ste 54–56<br />Chico, CA 95973</dd></div>
           <div class="readout__row"><dt>Phone</dt><dd><a href="tel:+15302149949" style="color: var(--mkc-green);">(530) 214-9949</a></dd></div>
@@ -481,7 +480,6 @@
 <!-- ================= WHAT HAPPENS NEXT ================= -->
 <section class="section section--rule" aria-labelledby="next-title">
   <div class="wrap">
-    <p class="eyebrow reveal">After You Submit</p>
     <h2 id="next-title" class="display display--lg reveal" style="margin: 0.5rem 0 var(--space-4);">What Happens Next</h2>
 
     <div class="frame-steps">
@@ -512,7 +510,7 @@
           <h3>We Handle the Insurer</h3>
           <p>Paperwork, documentation, and adjuster negotiation all run through
           us. When an insurer pushes aftermarket parts or cut labor hours, that
-          conversation happens with our shop, never with you.</p>
+          conversation happens with our shop.</p>
         </div>
         <aside class="step__aside">
           <span class="data data--live">You Provide</span>
@@ -683,7 +681,7 @@
           // reset() empties the hidden attribution fields too, so put them
           // back for anyone who submits a second vehicle.
           if (m) m.stamp();
-          show('Received. We\'ll get back to you within one business day. Next, email your photos (VIN, four corners, damage) to mikeknightcustoms@hotmail.com.', true);
+          show('Received.  Next, email your photos (VIN, four corners, damage) to mikeknightcustoms@hotmail.com.', true);
         } else {
           if (m) m.error('endpoint');
           show((r.json && r.json.message) || 'Something went wrong. Please call (530) 214-9949.', false);

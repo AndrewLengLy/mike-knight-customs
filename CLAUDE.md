@@ -179,10 +179,44 @@ operational material, not code docs:
 
 ### Copy
 
-- **Never use em dashes.** This is a Parabox house rule across all copy and
-  deliverables. Use periods, commas, or restructure.
-- Direct, plain language. No agency jargon.
-- Headlines lead with the customer's outcome, not the shop's features.
+These rules apply to every page, meta description, alt text string and JSON-LD
+value. When a copy edit is finished, grep every HTML and JS file for the banned
+words and patterns below and rewrite every hit.
+
+Structure:
+
+- **Never use em dashes.** Use periods, commas, or restructure.
+- No antithesis. That covers "not X, but Y", "it's not just X", "not only A,
+  but also B", and any line that introduces an idea by denying its opposite.
+- The softer forms are banned too: "rather than", "instead of", "less about X
+  and more about Y", and paired fragments of equal length.
+- If a negation corrects a common wrong assumption, split it into two plain
+  sentences.
+- No rule-of-three lists and no paired adjectives.
+- No benefit tails such as "allowing you to", "ensuring that" or "helping you".
+- No colon reveals. No scare quotes around invented labels.
+- No filler transitions such as additionally, furthermore or moreover.
+- No wrap-up lines that restate what was already said.
+- No "whether you're X or Y" openers and no "by [verb]ing" benefit claims.
+- No stray bolding.
+- Vary sentence length. State facts directly in plain language.
+- No eyebrow labels above headings on new sections. The case-file codes that
+  belong to the readout system (MKC-SVC/01 and similar) stay.
+
+Banned words: leverage, delve, seamless, robust, landscape, realm, tapestry,
+testament to, unlock, elevate, empower, transform, supercharge, game-changer.
+
+Mike's claim rules:
+
+- No timing or turnaround promises anywhere.
+- Never imply a certification. The shop holds none. Watch phrases like
+  "approved", "certified" and "aerospace-grade".
+- The warranty is lifetime on labor and materials for the current owner. It is
+  void if the vehicle is sold.
+- Reviews are quoted word for word from Google and Yelp. Never write or edit
+  one.
+- The blue car from the November 2026 shoot is never shown. Its engine audio
+  is the only part of it that may be used.
 
 ### Accessibility and forms
 
