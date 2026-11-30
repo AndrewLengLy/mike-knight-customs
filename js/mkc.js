@@ -30,6 +30,66 @@ const io = new IntersectionObserver((entries) => {
 }, { threshold: 0.12 });
 document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
 
+// Hero film loop. The poster is the real content; the loop is an enhancement.
+// It starts only after load, only when motion is welcome, and only becomes
+// visible once frames are actually playing, so a missing or blocked file
+// leaves the poster in place rather than a black box.
+const heroVideo = document.querySelector('[data-hero-video]');
+if (heroVideo) {
+  const heroPause = document.querySelector('[data-hero-pause]');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const saveData = !!(navigator.connection && navigator.connection.saveData);
+  let userPaused = false;
+
+  const setPauseLabel = () => {
+    if (!heroPause) return;
+    heroPause.textContent = userPaused ? 'Play video' : 'Pause video';
+    heroPause.setAttribute('aria-pressed', userPaused ? 'true' : 'false');
+  };
+  const play = () => {
+    const attempt = heroVideo.play();
+    if (attempt && attempt.catch) attempt.catch(() => {});
+  };
+
+  heroVideo.addEventListener('playing', () => {
+    heroVideo.classList.add('is-playing');
+    if (heroPause) heroPause.hidden = false;
+  });
+
+  if (heroPause) {
+    heroPause.addEventListener('click', () => {
+      userPaused = !userPaused;
+      if (userPaused) heroVideo.pause(); else play();
+      setPauseLabel();
+    });
+  }
+
+  // Do not decode a loop nobody can see.
+  const heroIO = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (userPaused || !heroVideo.classList.contains('is-playing')) return;
+      if (e.isIntersecting) play(); else heroVideo.pause();
+    });
+  }, { threshold: 0.05 });
+  heroIO.observe(heroVideo);
+
+  const start = () => {
+    if (reduceMotion.matches || saveData) return;
+    heroVideo.preload = 'auto';
+    play();
+  };
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start, { once: true });
+
+  reduceMotion.addEventListener('change', () => {
+    if (reduceMotion.matches) {
+      heroVideo.pause();
+      heroVideo.classList.remove('is-playing');
+      if (heroPause) heroPause.hidden = true;
+    } else if (!userPaused) start();
+  });
+}
+
 // Before / After comparators
 // Flags: tap Before/After to reveal the full photo; active side highlights green.
 document.querySelectorAll('[data-compare]').forEach((unit) => {

@@ -8,7 +8,7 @@
 <link rel="preload" as="font" type="font/woff2" href="fonts/plex-mono-400-latin.woff2" crossorigin />
 <link rel="stylesheet" href="fonts/fonts.css" />
 <link rel="stylesheet" href="css/mkc.css" />
-<link rel="preload" as="image" type="image/avif" href="images/work/bmw-750i/bmw-08.avif" fetchpriority="high" />
+<link rel="preload" as="image" type="image/avif" href="images/hero/mkc-hero-poster-1600.avif" imagesrcset="images/hero/mkc-hero-poster-960.avif 960w, images/hero/mkc-hero-poster-1600.avif 1600w" imagesizes="100vw" fetchpriority="high" />
 <link rel="icon" href="images/favicon.ico" sizes="48x48" />
 <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png" />
 <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16x16.png" />
@@ -191,8 +191,8 @@
 <style>
 /* ============ HOMEPAGE-SCOPED LAYOUT ============ */
 
-/* --- HERO: asymmetric editorial spread --- */
-.hero { border-bottom: 1px solid var(--line); position: relative; }
+/* --- HERO: asymmetric editorial spread over a full-bleed film layer --- */
+.hero { border-bottom: 1px solid var(--line); position: relative; overflow: hidden; isolation: isolate; }
 .hero__grid {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
@@ -219,28 +219,61 @@
 .hero__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-1); }
 .hero__meta { margin-top: var(--space-3); }
 
-/* right rail: immersive edge-to-edge frame */
+/* film layer: the poster paints first (it is the LCP image), the loop fades in
+   over it once it is actually playing. The layer starts 36% in from the left,
+   so wide shots of whole parts sit in the clear right-hand window and the
+   scrim only has to blend its left edge into the copy column. */
 .hero__visual {
-  position: relative;
-  border-left: 1px solid var(--line);
-  min-height: clamp(15rem, 42vw, 24rem);
+  position: absolute; inset: 0 0 0 36%;
+  z-index: -1;
+  margin: 0;
   overflow: hidden;
+  background: var(--ink);
 }
-.hero__visual img {
+.hero__visual img,
+.hero__video {
   position: absolute; inset: 0;
   width: 100%; height: 100%;
   object-fit: cover;
-  filter: saturate(0.85) contrast(1.06);
+  object-position: 50% 50%;
 }
+.hero__video { opacity: 0; transition: opacity 0.8s ease; }
+.hero__video.is-playing { opacity: 1; }
+/* ink scrim: solid under the copy for AA contrast, clearing toward the right
+   rail, with a floor fade so the section still lands on the 1px border */
 .hero__visual::after {
   content: "";
   position: absolute; inset: 0;
-  background: linear-gradient(90deg, rgba(11,15,18,0.55), transparent 32%);
+  background:
+    linear-gradient(0deg, rgba(11,15,18,0.6), rgba(11,15,18,0) 18%),
+    linear-gradient(90deg, rgba(11,15,18,1) 0%, rgba(11,15,18,0.7) 14%, rgba(11,15,18,0.12) 38%, rgba(11,15,18,0) 55%);
 }
+/* pause control: a looping background has to be stoppable (WCAG 2.2.2).
+   Hidden until the loop is running, so it never offers to pause a still. */
+.hero__pause {
+  position: absolute; right: var(--gutter); bottom: var(--space-2);
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: rgba(11,15,18,0.6);
+  border: 1px solid var(--line);
+  color: var(--silver);
+  font-family: var(--f-data); font-size: var(--step--1);
+  text-transform: uppercase; letter-spacing: 0.14em;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.hero__pause:hover, .hero__pause:focus-visible { border-color: var(--mkc-green); color: var(--mkc-green); }
+.hero__pause[hidden] { display: none; }
 @media (max-width: 960px) {
   .hero__grid { grid-template-columns: 1fr; }
   .hero__copy { margin-left: 0; padding: var(--space-4) var(--gutter); max-width: none; }
-  .hero__visual { border-left: 0; border-top: 1px solid var(--line); }
+  /* single column: the film goes full-bleed behind the copy, so the scrim does too */
+  .hero__visual { inset: 0; }
+  .hero__visual::after {
+    background: linear-gradient(0deg, rgba(11,15,18,0.94) 0%, rgba(11,15,18,0.8) 55%, rgba(11,15,18,0.66) 100%);
+  }
+  .hero__visual img, .hero__video { object-position: 50% 50%; }
+  .hero__pause { position: static; margin: 0 var(--gutter) var(--space-2); justify-self: start; }
 }
 @media (max-width: 480px) {
   .hero__actions { gap: var(--space-1); }
@@ -706,11 +739,23 @@
 
     <figure class="hero__visual">
       <picture>
-        <source type="image/avif" srcset="images/work/bmw-750i/bmw-08.avif" />
-        <img fetchpriority="high" decoding="async" src="images/work/bmw-750i/bmw-08.webp"
-           alt="2023 BMW 750i in Frozen matte paint outside Mike Knight Customs after completed collision repair" width="480" height="640" />
+        <source type="image/avif" sizes="100vw"
+                srcset="images/hero/mkc-hero-poster-960.avif 960w, images/hero/mkc-hero-poster-1600.avif 1600w" />
+        <img fetchpriority="high" decoding="async" sizes="100vw"
+             srcset="images/hero/mkc-hero-poster-960.webp 960w, images/hero/mkc-hero-poster-1600.webp 1600w"
+             src="images/hero/mkc-hero-poster-1600.webp"
+             alt="Freshly painted dark green body panels on stands in the Mike Knight Customs paint booth" width="1600" height="900" />
       </picture>
+      <!-- decorative loop of the same panel. No autoplay attribute: js/mkc.js
+           starts it only when motion is welcome, so the poster stands alone
+           for reduced-motion, Save-Data and no-JS visitors. -->
+      <video class="hero__video" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" data-hero-video>
+        <source src="images/hero/mkc-hero.webm" type="video/webm" />
+        <source src="images/hero/mkc-hero.mp4" type="video/mp4" />
+      </video>
     </figure>
+
+    <button class="hero__pause" type="button" data-hero-pause aria-pressed="false" hidden>Pause video</button>
   </div>
   <!-- Engine sound. Off by default, plays only on click, never autoplays.
        Self-contained so it can move to the new hero video later: the button,
