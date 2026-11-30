@@ -1,4 +1,5 @@
-/* MKC shared behaviors: nav, reveals, proof-center comparators, photo lightbox,
+/* MKC shared behaviors: nav, reveals, comparators, review marquee, service
+   cards, fanned gallery, engine sound toggle, quote form, photo lightbox,
    legal-page disclosures */
 
 // Mobile nav
@@ -121,76 +122,301 @@ document.querySelectorAll('[data-compare]').forEach((unit) => {
   unit.addEventListener('pointercancel', endDrag);
 });
 
-// Review carousel — auto-rotates verified customer quotes
+// Review marquee. The cards are static HTML; this only clones the group so the
+// loop has no seam, and skips the roll entirely under reduced motion, where the
+// row stays a plain strip the visitor scrolls.
 (() => {
-  const root = document.querySelector('[data-review-carousel]');
-  if (!root) return;
+  const box = document.querySelector('[data-voices]');
+  if (!box) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const track = box.querySelector('.voices__track');
+  const group = track.querySelector('.voices__group');
+  const twin = group.cloneNode(true);
+  twin.setAttribute('aria-hidden', 'true');
+  twin.inert = true;
+  track.appendChild(twin);
+  box.classList.add('is-rolling');
+})();
 
-  const reviews = [
-    { quote: 'Mike and his team did a fantastic job on my 2019 GMC Sierra 1500. Excellent service, perfect paint match. My pickup came back better than new.', author: 'Zane G. · Google Review' },
-    { quote: 'My car has custom "Frozen" factory paint from BMW. I was worried the paint wouldn\'t match. Mike promised he could do the job which he did! Knocked it out of the park, car is back together and you can\'t tell at all.', author: 'Robert A. · Google Review' },
-    { quote: 'I couldn\'t have asked for a better experience. The whole rig looks better than brand new. 100% recommend.', author: 'Aaron B. · Google Review' },
-    { quote: 'I would highly reccomend MKC to anyone in need of body work or insurance repairs. They got my car in and repaired within days of the estimate, and the cost was exactly what was quoted.', author: 'Natalie K. · Yelp Review' },
-    { quote: 'Amazing shop! Would give ten stars if I could. Mike and his team took the best care of me and my car. He was reassuring from the start and kept constant communication throughout.', author: 'Alex L. · Yelp Review' },
-    { quote: 'There are not enough words to describe the amazing experience I have had with this shop. The customer service is on point, and the quality of the work is phenomenal.', author: 'Lindsay D. · Yelp Review' },
-    { quote: 'Holy cow, I\'ve never had a better car-related experience. My Explorer got hit in a parking lot and I dreaded the whole process. Mike made it easy from start to finish.', author: 'Michele M. · Yelp Review' },
-    { quote: 'If there was an option for more than five stars I would. Mikey and his team went above and beyond to make my car not only look better but actually perform better too.', author: 'June S. · Yelp Review' },
-    { quote: 'Highly recommend MKC! We took my wife\'s new Expedition for body damage. They exceeded our expectations with quick turnaround, excellent communication, and a flawless result.', author: 'Ben J. · Yelp Review' },
-    { quote: 'If you want the job done right, Mike\'s your guy. My car was rear ended and he dealt with the insurance and made sure everything was done right. Came back good as new.', author: 'Bailey P. · Yelp Review' },
-    { quote: 'Mike Knight Customs is amazing! I got hit by a commercial truck and had a horrible time with insurance. Mike dealt with the insurer for me and got everything resolved properly.', author: 'Abby C. · Yelp Review' },
-  ];
+// Service cards: on touch screens the first tap enlarges the before photo and
+// the second opens it in the lightbox. Pointer devices enlarge on hover in CSS.
+// Capture phase, so it runs ahead of the lightbox's own click handler.
+(() => {
+  const cards = document.querySelectorAll('[data-offer-before]');
+  if (!cards.length) return;
+  const touch = window.matchMedia('(hover: none)');
+  cards.forEach((card) => {
+    card.addEventListener('click', (e) => {
+      if (!touch.matches || card.classList.contains('is-open')) return;
+      e.stopPropagation();
+      e.preventDefault();
+      cards.forEach((c) => c.classList.remove('is-open'));
+      card.classList.add('is-open');
+    }, true);
+  });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-offer-before]')) return;
+    cards.forEach((c) => c.classList.remove('is-open'));
+  });
+})();
 
-  const quote = document.getElementById('review-quote');
-  const author = document.getElementById('review-author');
-  const dots = document.getElementById('review-dots');
-  const prevBtn = document.getElementById('review-prev');
-  const nextBtn = document.getElementById('review-next');
-  let idx = 0;
-  let timer;
+// Fanned before/after gallery. Without this block (no JS, or reduced motion)
+// the markup is a scrollable row. With it, cards spread along a curve around
+// the active one, rotate slowly, and open a side-by-side viewer on click.
+(() => {
+  const fan = document.querySelector('[data-fan]');
+  if (!fan) return;
+  const items = Array.from(fan.querySelectorAll('[data-fan-item]'));
+  const n = items.length;
+  if (!n) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const interval = reduced ? 0 : 6000;
+  const narrow = window.matchMedia('(max-width: 720px)');
 
-  reviews.forEach((_, i) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'review__dot' + (i === 0 ? ' is-active' : '');
-    btn.setAttribute('aria-label', `Review ${i + 1} of ${reviews.length}`);
-    if (i === 0) btn.setAttribute('aria-current', 'true');
-    btn.addEventListener('click', () => { show(i); restart(); });
-    dots.appendChild(btn);
+  // ---- side-by-side viewer, built on the lightbox shell
+  const pb = document.createElement('div');
+  pb.className = 'lightbox pairbox';
+  pb.setAttribute('role', 'dialog');
+  pb.setAttribute('aria-modal', 'true');
+  pb.setAttribute('aria-label', 'Before and after photos');
+  pb.hidden = true;
+  pb.innerHTML = [
+    '<div class="lightbox__bar">',
+    '  <p class="data lightbox__caption"></p>',
+    '  <button type="button" class="lightbox__close" aria-label="Close before and after photos">Close ✕</button>',
+    '</div>',
+    '<div class="lightbox__stage pairbox__stage">',
+    '  <figure class="pairbox__fig"><span class="offer__tag data">Before</span><picture data-slot="before"></picture></figure>',
+    '  <figure class="pairbox__fig pairbox__fig--after"><span class="offer__tag data">After</span><picture data-slot="after"></picture></figure>',
+    '</div>',
+    '<div class="lightbox__bar lightbox__bar--foot">',
+    '  <button type="button" class="lightbox__arrow" data-dir="-1" aria-label="Previous vehicle">← Prev</button>',
+    '  <p class="data lightbox__hint">Esc to close</p>',
+    '  <button type="button" class="lightbox__arrow" data-dir="1" aria-label="Next vehicle">Next →</button>',
+    '</div>'
+  ].join('\n');
+  document.body.appendChild(pb);
+  const pbCaption = pb.querySelector('.lightbox__caption');
+  const pbClose = pb.querySelector('.lightbox__close');
+  let pbIdx = 0;
+  let pbFocus = null;
+  let pbY = 0;
+
+  const fill = (slot, src) => {
+    const target = pb.querySelector('[data-slot="' + slot + '"]');
+    target.innerHTML = src.innerHTML;
+    const im = target.querySelector('img');
+    if (im) { im.removeAttribute('loading'); }
+  };
+  const pbShow = (i) => {
+    pbIdx = (i + n) % n;
+    const card = items[pbIdx].querySelector('.fan__card');
+    fill('before', card.querySelector('.fan__before picture'));
+    fill('after', card.querySelector('.fan__after picture'));
+    pbCaption.textContent = (pbIdx + 1) + ' / ' + n + ' · ' + card.dataset.pairName;
+  };
+  const pbOpen = (i) => {
+    pbFocus = document.activeElement;
+    pbY = window.scrollY;
+    pb.hidden = false;
+    document.body.style.position = 'fixed';
+    document.body.style.top = '-' + pbY + 'px';
+    document.body.style.left = '0';
+    document.body.style.right = '0';
+    document.body.style.overflow = 'hidden';
+    pbShow(i);
+    pbClose.focus();
+  };
+  const pbShut = () => {
+    pb.hidden = true;
+    document.body.style.position = '';
+    document.body.style.top = '';
+    document.body.style.left = '';
+    document.body.style.right = '';
+    document.body.style.overflow = '';
+    const behavior = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = 'auto';
+    window.scrollTo(0, pbY);
+    document.documentElement.style.scrollBehavior = behavior;
+    if (pbFocus) pbFocus.focus();
+  };
+  pbClose.addEventListener('click', pbShut);
+  pb.querySelector('.pairbox__stage').addEventListener('click', (e) => {
+    if (e.target.classList.contains('pairbox__stage')) pbShut();
+  });
+  pb.querySelectorAll('.lightbox__arrow').forEach((btn) => {
+    btn.addEventListener('click', () => pbShow(pbIdx + parseInt(btn.dataset.dir, 10)));
+  });
+  document.addEventListener('keydown', (e) => {
+    if (pb.hidden) return;
+    if (e.key === 'Escape') { pbShut(); return; }
+    if (e.key === 'ArrowLeft') { pbShow(pbIdx - 1); return; }
+    if (e.key === 'ArrowRight') { pbShow(pbIdx + 1); return; }
+    if (e.key === 'Tab') {
+      const stops = pb.querySelectorAll('button');
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      else if (!pb.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    }
   });
 
-  const show = (i) => {
-    idx = i;
-    quote.classList.add('is-fading');
-    author.classList.add('is-fading');
-    setTimeout(() => {
-      quote.textContent = `\u201c${reviews[i].quote}\u201d`;
-      author.textContent = reviews[i].author;
-      quote.classList.remove('is-fading');
-      author.classList.remove('is-fading');
-      dots.querySelectorAll('.review__dot').forEach((d, n) => {
-        d.classList.toggle('is-active', n === i);
-        d.toggleAttribute('aria-current', n === i);
-      });
-    }, reduced ? 0 : 280);
+  // ---- the fan itself
+  let active = 0;
+  let timer = null;
+  let dragged = false;
+  items.forEach((item, i) => {
+    item.querySelector('.fan__card').addEventListener('click', (e) => {
+      if (dragged) { e.preventDefault(); dragged = false; return; }
+      pbOpen(i);
+    });
+  });
+  if (reduced) return;   // static row: clicks still open the viewer
+
+  fan.classList.add('is-fan');
+  const half = Math.floor(n / 2);
+  const layout = () => {
+    items.forEach((item, i) => {
+      let o = i - active;
+      if (o > half) o -= n;
+      if (o < -half) o += n;
+      item.style.setProperty('--o', o);
+      item.style.zIndex = String(10 - Math.abs(o));
+      item.classList.toggle('is-far', Math.abs(o) > 2);
+      // on a phone only the centered card is on screen, so only it takes focus
+      item.inert = narrow.matches && o !== 0;
+    });
   };
+  const go = (d) => { active = (active + d + n) % n; layout(); };
+  const run = () => { clearInterval(timer); timer = setInterval(() => go(1), 5000); };
+  const halt = () => { clearInterval(timer); timer = null; };
+  let onScreen = false;
+  // Hover and keyboard focus pause it independently, so leaving with the
+  // mouse does not restart the rotation under someone tabbing through cards.
+  // A mouse click also focuses the arrow it lands on; :focus-visible keeps
+  // that from holding the rotation after the pointer has gone.
+  let hovering = false;
+  let focused = false;
+  const sync = () => { if (onScreen && !hovering && !focused && pb.hidden) run(); else halt(); };
 
-  const prev = () => show((idx - 1 + reviews.length) % reviews.length);
-  const next = () => show((idx + 1) % reviews.length);
+  fan.addEventListener('mouseenter', () => { hovering = true; sync(); });
+  fan.addEventListener('mouseleave', () => { hovering = false; sync(); });
+  fan.addEventListener('focusin', (e) => { focused = e.target.matches(':focus-visible'); sync(); });
+  fan.addEventListener('focusout', () => { focused = false; sync(); });
+  new IntersectionObserver((entries) => {
+    onScreen = entries[0].isIntersecting;
+    sync();
+  }, { threshold: 0.2 }).observe(fan);
+  new MutationObserver(sync).observe(pb, { attributes: true, attributeFilter: ['hidden'] });
+  narrow.addEventListener('change', layout);
 
-  if (prevBtn) prevBtn.addEventListener('click', () => { prev(); restart(); });
-  if (nextBtn) nextBtn.addEventListener('click', () => { next(); restart(); });
-  const restart = () => {
-    clearInterval(timer);
-    if (interval) timer = setInterval(next, interval);
+  fan.querySelectorAll('[data-fan-dir]').forEach((btn) => {
+    btn.addEventListener('click', () => go(parseInt(btn.dataset.fanDir, 10)));
+  });
+
+  // drag or swipe. A vertical move belongs to the page.
+  const track = fan.querySelector('.fan__track');
+  let down = null;
+  track.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; dragged = false; });
+  track.addEventListener('pointerup', (e) => {
+    if (!down) return;
+    const dx = e.clientX - down.x;
+    const dy = e.clientY - down.y;
+    down = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      dragged = true;
+      go(dx < 0 ? 1 : -1);
+      setTimeout(() => { dragged = false; }, 50);
+    }
+  });
+  track.addEventListener('pointercancel', () => { down = null; });
+  track.addEventListener('dragstart', (e) => e.preventDefault());
+
+  layout();
+})();
+
+// Engine sound toggle. Never autoplays: the audio element is preload="none"
+// and only a click starts it. Keyed on data attributes so the button and the
+// <audio> can move to another section without touching this block.
+(() => {
+  const btn = document.querySelector('[data-sound]');
+  const audio = document.querySelector('[data-sound-audio]');
+  if (!btn || !audio) return;
+  const set = (on) => {
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.setAttribute('aria-label', on ? 'Stop engine sound' : 'Play engine sound');
   };
+  btn.addEventListener('click', () => {
+    if (audio.paused) {
+      audio.currentTime = 0;
+      audio.play().then(() => set(true)).catch(() => set(false));
+    } else {
+      audio.pause();
+      set(false);
+    }
+  });
+  audio.addEventListener('ended', () => set(false));
+  audio.addEventListener('pause', () => set(false));
+})();
 
-  root.addEventListener('mouseenter', () => clearInterval(timer));
-  root.addEventListener('mouseleave', restart);
-  root.addEventListener('focusin', () => clearInterval(timer));
-  root.addEventListener('focusout', restart);
-  restart();
+// Quote form (Web3Forms). Binds to #intake-form on whichever page carries it:
+// contact.html and the homepage closing block share the markup.
+// Web3Forms intake submission
+(function () {
+  var form = document.getElementById('intake-form');
+  if (!form) return;
+  var status = document.getElementById('form-status');
+
+  function show(msg, ok) {
+    status.textContent = msg;
+    status.classList.toggle('is-ok', ok);
+    status.classList.toggle('is-err', !ok);
+  }
+
+  function measure() { return (window.MKC && window.MKC.form) || null; }
+
+  // Required fields are enforced by the browser, so a failed validation never
+  // reaches the submit handler. Without this, a form that quietly stopped
+  // being completable would look identical to a month of weak demand.
+  var reportedInvalid = false;
+  form.addEventListener('invalid', function (e) {
+    if (reportedInvalid) return;      // one event per attempt, not one per field
+    reportedInvalid = true;
+    var m = measure();
+    if (m) m.error('validation:' + (e.target.name || 'unknown'));
+    setTimeout(function () { reportedInvalid = false; }, 0);
+  }, true);
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+
+    var btn = form.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    show('Sending…', true);
+
+    fetch(form.action, { method: 'POST', body: new FormData(form) })
+      .then(function (res) { return res.json().then(function (json) { return { ok: res.ok, json: json }; }); })
+      .then(function (r) {
+        var m = measure();
+        if (r.ok) {
+          if (m) m.lead();
+          form.reset();
+          // reset() empties the hidden attribution fields too, so put them
+          // back for anyone who submits a second vehicle.
+          if (m) m.stamp();
+          show('Received. Next, email your photos (VIN, four corners, damage) to mikeknightcustoms@hotmail.com.', true);
+        } else {
+          if (m) m.error('endpoint');
+          show((r.json && r.json.message) || 'Something went wrong. Please call (530) 214-9949.', false);
+        }
+      })
+      .catch(function () {
+        var m = measure();
+        if (m) m.error('network');
+        show('Network error. Please try again or call (530) 214-9949.', false);
+      })
+      .then(function () { btn.disabled = false; });
+  });
 })();
 
 // Photo lightbox — click any case or gallery photo to inspect it up close.

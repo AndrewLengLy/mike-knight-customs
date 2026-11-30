@@ -120,86 +120,6 @@
 .intake__info { display: flex; flex-direction: column; gap: var(--space-4); align-self: start; position: sticky; top: 6rem; }
 @media (max-width: 960px) { .intake { grid-template-columns: 1fr; } .intake__info { position: static; } }
 
-/* form styled to the system: 1px borders, mono labels, ink fields */
-.form { border-top: 1px solid var(--line); }
-.form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-3); }
-.form__row--full { grid-template-columns: 1fr; }
-.field { padding: var(--space-2) 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 0.5rem; }
-.field label {
-  font-family: var(--f-data); font-size: var(--step--1);
-  text-transform: uppercase; letter-spacing: 0.14em; color: var(--silver);
-  display: flex; justify-content: space-between; gap: var(--space-2);
-}
-.field label .req { color: var(--mkc-green); letter-spacing: 0.08em; }
-.field input, .field select, .field textarea {
-  font-family: var(--f-body); font-size: var(--step-0);
-  background: var(--ink-2); color: var(--white);
-  border: 1px solid var(--line);
-  padding: 0.8rem 0.9rem;
-  border-radius: 0;
-  width: 100%;
-  transition: border-color 0.2s ease;
-}
-.field input::placeholder, .field textarea::placeholder { color: var(--silver-dim); }
-.field input:focus, .field select:focus, .field textarea:focus {
-  outline: none; border-color: var(--mkc-green);
-}
-.field select {
-  appearance: none; -webkit-appearance: none;
-  background-image: linear-gradient(45deg, transparent 49%, var(--silver) 50%, transparent 51%),
-                    linear-gradient(135deg, transparent 49%, var(--silver) 50%, transparent 51%);
-  background-position: calc(100% - 1.3rem) 55%, calc(100% - 0.9rem) 55%;
-  background-size: 0.4rem 0.4rem;
-  background-repeat: no-repeat;
-  cursor: pointer;
-}
-.field textarea { resize: vertical; min-height: 8rem; }
-/* honeypot: hidden without pushing the layout box 9999px off-canvas */
-.form__botcheck {
-  position: absolute; width: 1px; height: 1px;
-  padding: 0; margin: -1px; border: 0; overflow: hidden;
-  clip-path: inset(50%); white-space: nowrap;
-}
-.form__status { padding-top: var(--space-2); display: none; }
-.form__status.is-ok { display: block; color: var(--mkc-green); }
-.form__status.is-err { display: block; color: #f07040; }
-.form__note {
-  display: grid; grid-template-columns: auto 1fr; gap: var(--space-2);
-  align-items: baseline;
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--line);
-  font-size: var(--step--1);
-}
-/* The photos we need before writing an estimate. Hairline rows numbered
-   01/02/03 like the legal contents list. list-style:none strips list
-   semantics in Safari, hence role="list" on the markup. */
-.form__photos {
-  list-style: none; counter-reset: photo;
-  margin-block: var(--space-1);
-  border-top: 1px solid var(--line-soft);
-}
-.form__photos li {
-  counter-increment: photo;
-  position: relative;
-  padding: 0.45rem 0 0.45rem 2.5rem;
-  border-bottom: 1px solid var(--line-soft);
-}
-.form__photos li::before {
-  content: counter(photo, decimal-leading-zero);
-  position: absolute; left: 0; top: 0.45rem;
-  font-family: var(--f-data); letter-spacing: 0.14em; color: var(--silver-dim);
-}
-.form__photos strong { color: var(--white); font-weight: 600; }
-.form__submit { padding-top: var(--space-3); display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
-/* Functional text beside the submit button, not decoration, so it takes
-   --silver at 7.41:1 rather than --silver-dim at 3.42:1. */
-.form__submit .data { color: var(--silver); }
-@media (max-width: 640px) {
-  .form__row { grid-template-columns: 1fr; }
-  /* 16px floor. Below it iOS Safari zooms the page in on field focus. */
-  .field input, .field select, .field textarea { font-size: 16px; }
-}
-
 /* phone and email in the shop panel are primary actions: keep them tappable */
 @media (hover: none) {
   .readout__row a { display: inline-flex; align-items: center; min-height: 2.75rem; }
@@ -439,7 +359,6 @@
 
         <div class="form__submit">
           <button class="btn btn--primary" type="submit">Submit Intake <span class="arrow">→</span></button>
-          
         </div>
 
         <p class="form__privacy">We use what you send here to write your estimate
@@ -638,63 +557,5 @@
 <script defer src="js/mkc.js"></script>
 <script defer src="js/mkc-consent.js"></script>
 <script defer src="js/mkc-analytics.js"></script>
-<script>
-// Web3Forms intake submission
-(function () {
-  var form = document.getElementById('intake-form');
-  var status = document.getElementById('form-status');
-
-  function show(msg, ok) {
-    status.textContent = msg;
-    status.classList.toggle('is-ok', ok);
-    status.classList.toggle('is-err', !ok);
-  }
-
-  function measure() { return (window.MKC && window.MKC.form) || null; }
-
-  // Required fields are enforced by the browser, so a failed validation never
-  // reaches the submit handler. Without this, a form that quietly stopped
-  // being completable would look identical to a month of weak demand.
-  var reportedInvalid = false;
-  form.addEventListener('invalid', function (e) {
-    if (reportedInvalid) return;      // one event per attempt, not one per field
-    reportedInvalid = true;
-    var m = measure();
-    if (m) m.error('validation:' + (e.target.name || 'unknown'));
-    setTimeout(function () { reportedInvalid = false; }, 0);
-  }, true);
-
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-
-    var btn = form.querySelector('button[type="submit"]');
-    btn.disabled = true;
-    show('Sending…', true);
-
-    fetch(form.action, { method: 'POST', body: new FormData(form) })
-      .then(function (res) { return res.json().then(function (json) { return { ok: res.ok, json: json }; }); })
-      .then(function (r) {
-        var m = measure();
-        if (r.ok) {
-          if (m) m.lead();
-          form.reset();
-          // reset() empties the hidden attribution fields too, so put them
-          // back for anyone who submits a second vehicle.
-          if (m) m.stamp();
-          show('Received.  Next, email your photos (VIN, four corners, damage) to mikeknightcustoms@hotmail.com.', true);
-        } else {
-          if (m) m.error('endpoint');
-          show((r.json && r.json.message) || 'Something went wrong. Please call (530) 214-9949.', false);
-        }
-      })
-      .catch(function () {
-        var m = measure();
-        if (m) m.error('network');
-        show('Network error. Please try again or call (530) 214-9949.', false);
-      })
-      .then(function () { btn.disabled = false; });
-  });
-})();
-</script>
 </body>
 </html>

@@ -138,6 +138,9 @@ Shared, defined in `css/mkc.css`:
 - `.compare`: draggable before/after clip comparator
 - `.lightbox`: full-bleed photo viewer, built by `js/mkc.js` and opened from
   `.case__photo img`, `img[data-zoom]` and `.compare img`
+- `.form` and `.field`: the quote form, shared by `contact.html` and the
+  homepage closing block. One Web3Forms endpoint, one submit handler in
+  `js/mkc.js` bound to `#intake-form`
 - `.disclose`: native `<details>` disclosure used by the legal pages, where each
   section shows a one-line answer (`.legal__gist`) and parks the full text
   behind a summary. `js/mkc.js` adds the expand-all control and opens whichever
@@ -148,6 +151,12 @@ Page-scoped, despite the shared-looking names. Each is defined only in its own
 page's `<style>` block and has no rule in the global stylesheet. Promote one
 into `css/mkc.css` before using it on a second page rather than copying the
 block:
+- `.offer`, `.fan`, `.pairbox`, `.voices`, `.hero__sound`: homepage sections
+  added November 2026. The 2x2 service cards with a before photo hanging off
+  the frame corner, the fanned before/after gallery and its side-by-side
+  viewer, the review marquee, and the engine sound toggle. Defined in
+  `index.html`, with behavior in `js/mkc.js`. The gallery and marquee fall
+  back to a plain scrollable row under `prefers-reduced-motion` and without JS
 - `.matrix`: technical contrast table (OEM column tinted green). Defined in
   `oem-advocacy.html`
 - `.step`: 3-column advocacy framework rows with outlined display numerals.

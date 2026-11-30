@@ -368,32 +368,146 @@
   .ledger__row .data { order: -1; }
 }
 
-/* --- PREVIOUS WORK --- */
-.proof { border-top: 1px solid var(--line); }
-.proof__unit {
+/* --- WHAT WE OFFER: 2x2 framed service cards --- */
+.offer-grid {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
-  padding-block: var(--space-5);
+  margin-top: var(--space-4);
 }
-.proof__unit + .proof__unit { border-top: 1px solid var(--line); }
-/* alternate which side the photo sits on, but keep it in the WIDE track:
-   the old nth-child(even) order swap left the 7.5fr column nearly empty */
-.proof__media { grid-row: 1; grid-column: 1; width: 100%; max-width: 32rem; justify-self: start; }
-.proof__spec { grid-row: 1; grid-column: 2; }
-.proof__unit:nth-of-type(even) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-.proof__unit:nth-of-type(even) .proof__media { grid-column: 2; justify-self: end; }
-.proof__unit:nth-of-type(even) .proof__spec { grid-column: 1; }
-.proof__spec { display: flex; flex-direction: column; justify-content: center; gap: var(--space-3); }
-.proof__spec .readout { background: var(--ink-2); }
-@media (max-width: 960px) {
-  .proof__unit,
-  .proof__unit:nth-of-type(even) { grid-template-columns: 1fr; }
-  .proof__media, .proof__spec,
-  .proof__unit:nth-of-type(even) .proof__media,
-  .proof__unit:nth-of-type(even) .proof__spec { grid-column: 1; grid-row: auto; }
-  .proof__media, .proof__unit:nth-of-type(even) .proof__media { max-width: 34rem; justify-self: start; }
+.offer { background: var(--ink-2); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
+.offer__head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+.offer__num {
+  display: grid; place-items: center;
+  width: 2.75rem; height: 2.75rem;
+  border: 1px solid var(--mkc-green); color: var(--mkc-green);
 }
+.offer__head h3 {
+  font-family: var(--f-display); font-weight: 400; text-transform: uppercase;
+  font-size: var(--step-2); color: var(--white); line-height: 1.05; letter-spacing: 0.015em;
+  margin-bottom: 0.4rem;
+}
+.offer__head h3 a { transition: color 0.25s ease; }
+.offer__head h3 a:hover { color: var(--mkc-green); }
+.offer__head p { max-width: 46ch; }
+.offer__media { position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--line); background: var(--ink); }
+.offer__media > picture > img {
+  position: absolute; inset: 0;
+  display: block; width: 100%; height: 100%;
+  object-fit: cover; filter: saturate(0.9);
+}
+.offer__link { align-self: flex-start; transition: color 0.25s ease; }
+.offer__link:hover { color: var(--mkc-green); }
+@media (hover: none) { .offer__link { display: inline-flex; align-items: center; min-height: 2.75rem; } }
+
+/* the before card: a third of the frame, hanging past its corner */
+.offer__before {
+  position: absolute; right: -0.9rem; bottom: -0.9rem; z-index: 2;
+  width: 34%; aspect-ratio: 3 / 4;
+  border: 1px solid var(--silver-dim); background: var(--ink);
+  transform-origin: 100% 100%;
+  transition: transform 0.35s ease, border-color 0.25s ease;
+}
+.offer__before img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.offer__tag {
+  position: absolute; left: 0.5rem; top: 0.5rem; z-index: 1;
+  font-size: 0.66rem; letter-spacing: 0.18em;
+  padding: 0.3rem 0.55rem; border: 1px solid var(--line);
+  background: rgba(11,15,18,0.82); color: var(--silver);
+  pointer-events: none;
+}
+.offer__before.is-open { transform: scale(1.9); border-color: var(--mkc-green); }
+@media (hover: hover) {
+  .offer__before:hover, .offer__before:focus-within { transform: scale(1.9); border-color: var(--mkc-green); }
+}
+@media (prefers-reduced-motion: reduce) { .offer__before { transition: none; } }
+@media (max-width: 820px) {
+  .offer-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .offer__before { right: -0.5rem; bottom: -0.5rem; }
+  .offer__before.is-open { transform: scale(1.7); }
+}
+
+/* --- BEFORE & AFTER: fanned gallery --- */
+.fanwrap { overflow: hidden; }
+.fan { --fw: clamp(12.5rem, 19vw, 17rem); --fan-step: calc(var(--fw) * 1.12); --fan-drop: 1.5rem; margin-top: var(--space-4); }
+/* base state is a plain scrollable row: it is what reduced-motion and no-JS
+   visitors get. js/mkc.js adds .is-fan to switch to the curved spread. */
+.fan__track {
+  display: flex; gap: var(--space-4);
+  list-style: none; margin: 0;
+  padding: 0 var(--gutter) var(--space-2);
+  overflow-x: auto; scroll-snap-type: x mandatory;
+}
+.fan__item { flex: 0 0 var(--fw); width: var(--fw); scroll-snap-align: center; }
+.fan__card {
+  position: relative; display: block; width: 100%;
+  padding: 0 0 calc(var(--fw) * 0.24) 0;
+  background: none; border: 0; cursor: zoom-in; text-align: left;
+}
+.fan__after {
+  position: relative; z-index: 2; display: block;
+  aspect-ratio: 3 / 4; border: 1px solid var(--line); background: var(--ink-2);
+}
+.fan__before {
+  position: absolute; z-index: 1; left: 12%; bottom: 0;
+  width: 84%; aspect-ratio: 3 / 4;
+  border: 1px solid var(--silver-dim); background: var(--ink-2);
+}
+.fan__after img, .fan__before img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.9); }
+.fan__tag {
+  position: absolute; right: 0.4rem; bottom: 0.4rem;
+  font-size: 0.62rem; letter-spacing: 0.18em;
+  padding: 0.22rem 0.45rem; border: 1px solid var(--line);
+  background: rgba(11,15,18,0.82); color: var(--silver);
+}
+.fan__num {
+  position: absolute; z-index: 3; left: 0.5rem; top: 0.5rem;
+  padding: 0.25rem 0.5rem; background: rgba(11,15,18,0.82);
+  border: 1px solid var(--line); color: var(--mkc-green);
+}
+.fan__name { margin-top: 0.7rem; text-align: center; }
+.fan__card:focus-visible { outline: 1px solid var(--mkc-green); outline-offset: 4px; }
+.fan__nav { display: none; justify-content: center; gap: var(--space-2); margin-top: var(--space-3); }
+.fan__arrow {
+  font-family: var(--f-data); font-size: var(--step-1);
+  border: 1px solid var(--line); background: var(--ink-2); color: var(--white);
+  min-width: 2.75rem; min-height: 2.75rem; padding: 0.4rem 0.9rem; cursor: pointer;
+  transition: border-color 0.25s ease, color 0.25s ease;
+}
+.fan__arrow:hover { border-color: var(--mkc-green); color: var(--mkc-green); }
+
+.fan.is-fan .fan__track {
+  position: relative; display: block; overflow: visible; padding: 0;
+  height: calc(var(--fw) * 1.6 + 2.6rem + var(--fan-drop) * 4 + 1rem);
+  touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
+.fan.is-fan .fan__item {
+  position: absolute; top: 0; left: 50%;
+  margin-left: calc(var(--fw) / -2);
+  transform:
+    translateX(calc(var(--o, 0) * var(--fan-step)))
+    translateY(calc(var(--o, 0) * var(--o, 0) * var(--fan-drop)))
+    rotate(calc(var(--o, 0) * 9deg));
+  transform-origin: 50% 100%;
+  transition: transform 0.8s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.4s ease;
+  will-change: transform;
+}
+.fan.is-fan .fan__item.is-far { opacity: 0; pointer-events: none; }
+.fan.is-fan .fan__nav { display: flex; }
+@media (max-width: 720px) {
+  .fan { --fw: clamp(13rem, 60vw, 17rem); --fan-step: 100vw; --fan-drop: 0rem; }
+  .fan.is-fan .fan__track { height: calc(var(--fw) * 1.6 + 2.6rem); }
+}
+
+/* before and after side by side, inside the shared lightbox shell */
+.pairbox__stage { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); align-items: center; }
+.pairbox__fig { position: relative; margin: 0; min-height: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
+.pairbox__fig img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border: 1px solid var(--line); }
+.pairbox__fig .offer__tag { left: 0.6rem; top: 0.6rem; }
+.pairbox__fig--after .offer__tag { color: var(--mkc-green); }
+@media (max-width: 640px) { .pairbox__stage { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } }
 
 
 /* --- RECENT WORK GALLERY --- */
@@ -431,88 +545,62 @@
 }
 @media (max-width: 560px) { .wgrid { grid-template-columns: 1fr; } }
 
-/* --- SERVICES INDEX: editorial rows --- */
-.svc-row {
-  display: grid;
-  grid-template-columns: 6rem minmax(0, 5fr) minmax(0, 5fr) auto;
-  gap: var(--space-3);
-  align-items: center;
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--line);
-  color: var(--silver);
-  transition: background 0.25s ease;
+/* --- TESTIMONIALS: edge-to-edge marquee --- */
+.voices__head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.voices__score { display: flex; align-items: baseline; justify-content: center; gap: var(--space-2); flex-wrap: wrap; }
+.voices__stars { font-size: var(--step-1); color: var(--mkc-green); letter-spacing: 0.3rem; }
+.voices__marquee { margin-top: var(--space-4); overflow-x: auto; }
+.voices__marquee:focus-visible { outline: 1px solid var(--mkc-green); outline-offset: -1px; }
+.voices__track { display: flex; width: max-content; }
+.voices__group { display: flex; gap: var(--space-3); padding-right: var(--space-3); flex: 0 0 auto; margin: 0; list-style: none; }
+.voices__group > li { display: flex; }
+.voice {
+  width: clamp(16.5rem, 24vw, 21rem); margin: 0;
+  border: 1px solid var(--line); background: var(--ink-2);
+  padding: var(--space-3);
+  display: flex; flex-direction: column; gap: var(--space-2);
 }
-.svc-row:last-of-type { border-bottom: 1px solid var(--line); }
-.svc-row:hover { background: linear-gradient(90deg, transparent, var(--mkc-green-dim) 85%); }
-.svc-row h3 { font-family: var(--f-display); font-weight: 400; text-transform: uppercase; font-size: var(--step-2); color: var(--white); line-height: 1; letter-spacing: 0.015em; }
-.svc-row:hover h3 { color: var(--mkc-green); }
-.svc-row .arrow { font-family: var(--f-data); color: var(--silver-dim); transition: transform 0.25s, color 0.25s; }
-.svc-row:hover .arrow { transform: translateX(6px); color: var(--mkc-green); }
-@media (max-width: 820px) {
-  .svc-row { grid-template-columns: 3.5rem 1fr auto; }
-  .svc-row p { display: none; }
-}
-@media (max-width: 560px) {
-  .svc-row { grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-2); padding: var(--space-2) 0; }
-  .svc-row .data { grid-column: 1; }
-  .svc-row .arrow { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+.voice h3 { font-family: var(--f-body); font-weight: 600; font-size: var(--step-1); line-height: 1.25; color: var(--white); }
+.voice blockquote { flex: 1; }
+.voice figcaption { border-top: 1px solid var(--line); padding-top: var(--space-2); }
+.voices__marquee.is-rolling { overflow: hidden; }
+.voices__marquee.is-rolling .voices__track { animation: voices-roll 110s linear infinite; }
+.voices__marquee.is-rolling:hover .voices__track,
+.voices__marquee.is-rolling:focus-within .voices__track,
+.voices__marquee.is-rolling:focus .voices__track { animation-play-state: paused; }
+@keyframes voices-roll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .voices__marquee.is-rolling { overflow-x: auto; }
+  .voices__marquee.is-rolling .voices__track { animation: none; }
 }
 
-/* --- REVIEW WALL --- */
-.review { text-align: left; display: grid; grid-template-columns: minmax(0,4fr) minmax(0,8fr); gap: var(--space-4); }
-.review blockquote {
-  font-family: var(--f-body); font-weight: 500;
-  font-size: var(--step-2); line-height: 1.35; color: var(--white);
-  border-left: 1px solid var(--mkc-green);
-  padding-left: var(--space-3);
-  transition: opacity 0.55s ease;
+/* --- CLOSING BLOCK: estimate copy + the quote form --- */
+.cta-final { border-top: 1px solid var(--line); background: var(--ink-2); }
+.cta-final__inner {
+  padding-block: var(--space-6);
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-5);
+  align-items: start;
 }
-.review blockquote.is-fading { opacity: 0; }
-.review figcaption { margin-top: var(--space-2); transition: opacity 0.55s ease; }
-.review figcaption.is-fading { opacity: 0; }
-.review__score { display: flex; flex-direction: column; gap: var(--space-2); }
-.review__stars { font-size: var(--step-2); color: var(--mkc-green); letter-spacing: 0.3rem; }
-.review__carousel { display: flex; flex-direction: column; gap: var(--space-3); min-height: 11rem; }
-.review__nav { display: flex; align-items: center; gap: var(--space-2); }
-.review__arrow {
-  flex-shrink: 0;
-  font-family: var(--f-data); font-size: var(--step-1);
-  border: 1px solid var(--line); background: var(--ink-2);
-  color: var(--white); padding: 0.55rem 0.9rem;
-  cursor: pointer;
+.cta-final__copy { display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; position: sticky; top: 6rem; }
+.cta-final .field input, .cta-final .field select, .cta-final .field textarea { background: var(--ink); }
+@media (max-width: 960px) {
+  .cta-final__inner { grid-template-columns: 1fr; }
+  .cta-final__copy { position: static; }
+}
+
+/* --- ENGINE SOUND TOGGLE: sits in the hero corner, owns no hero layout --- */
+.hero__sound {
+  position: absolute; right: var(--gutter); bottom: var(--space-2); z-index: 3;
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  min-height: 2.75rem; padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line); background: rgba(11,15,18,0.82);
+  color: var(--white); cursor: pointer;
   transition: border-color 0.25s ease, color 0.25s ease;
 }
-.review__arrow:hover { border-color: var(--mkc-green); color: var(--mkc-green); }
-.review__dots { display: flex; gap: 0.45rem; flex-wrap: wrap; flex: 1; }
-/* the visible mark is a 1px rule, but the button itself is a 44px target */
-.review__dot {
-  width: 1.6rem; min-height: 2.75rem; padding: 0;
-  background: none; border: 0; cursor: pointer;
-  display: flex; align-items: center;
-  transition: width 0.25s ease;
-}
-.review__dot::before {
-  content: ""; display: block; width: 100%; height: 1px;
-  background: var(--line);
-  transition: background 0.25s ease;
-}
-.review__dot.is-active { width: 2.4rem; }
-.review__dot.is-active::before { background: var(--mkc-green); }
-.review__dot:hover::before { background: var(--mkc-green); }
-@media (max-width: 820px) { .review { grid-template-columns: 1fr; } }
-@media (max-width: 640px) {
-  .review blockquote { font-size: var(--step-1); }
-  .review__carousel { min-height: 0; }
-  .review__arrow { min-height: 2.75rem; min-width: 2.75rem; }
-  /* keep the dots on one line instead of wrapping into a ragged block */
-  .review__dots { flex-wrap: nowrap; gap: 0.35rem; }
-  .review__dot { width: auto; flex: 1 1 0; min-width: 0; }
-  .review__dot.is-active { width: auto; flex-grow: 1.6; }
-}
-
-/* --- FINAL CTA --- */
-.cta-final { border-top: 1px solid var(--line); background: var(--ink-2); }
-.cta-final__inner { padding-block: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; }
+.hero__sound[hidden] { display: none; }
+.hero__sound:hover, .hero__sound[aria-pressed="true"] { border-color: var(--mkc-green); color: var(--mkc-green); }
+.hero__sound svg { width: 1.1rem; height: 1.1rem; display: block; }
+.hero__sound .data { color: inherit; }
 </style>
 <!-- Consent Mode v2 defaults. Region-specific call first, global default
      second: the more specific region wins. This has to run before any Google
@@ -624,6 +712,19 @@
       </picture>
     </figure>
   </div>
+  <!-- Engine sound. Off by default, plays only on click, never autoplays.
+       Self-contained so it can move to the new hero video later: the button,
+       the <audio> and the [data-sound] block in js/mkc.js are all there is.
+       Hidden until audio/engine-rev.mp3 and .ogg exist. Remove the hidden
+       attribute once they are in the repo. -->
+  <button class="hero__sound" type="button" data-sound aria-pressed="false" aria-label="Play engine sound" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 10v4M7 6v12M11 9v6M15 4v16M19 8v8"/></svg>
+    <span class="data">Sound</span>
+  </button>
+  <audio data-sound-audio preload="none">
+    <source src="audio/engine-rev.mp3" type="audio/mpeg" />
+    <source src="audio/engine-rev.ogg" type="audio/ogg" />
+  </audio>
 </section>
 
 <!-- ================= CARRIERS STRIP ================= -->
@@ -728,73 +829,221 @@
   </div>
 </section>
 
-<!-- ================= PREVIOUS WORK ================= -->
-<section class="proof" aria-label="Before and after project photos">
+<!-- ================= WHAT WE OFFER ================= -->
+<section class="section section--rule" aria-labelledby="offer-title">
   <div class="wrap">
-    <div style="padding-top: var(--space-5);" class="reveal">
-      <h2 class="display display--lg" style="margin-top: 0.5rem;">Before &amp; After.</h2>
-    </div>
-
-    <!-- UNIT 01 · GMC SIERRA -->
-    <article class="proof__unit">
-      <div class="proof__media reveal">
-        <div class="spec-frame">
-          <span class="tick" aria-hidden="true"></span>
-          <div class="compare" data-compare>
+    <h2 id="offer-title" class="display display--lg reveal">What We Offer</h2>
+    <div class="offer-grid">
+      <article class="offer spec-frame reveal">
+        <span class="tick" aria-hidden="true"></span>
+        <header class="offer__head">
+          <span class="offer__num data" aria-hidden="true">01</span>
+          <div>
+            <h3><a href="services/collision-frame-repair">Collision Repair</a></h3>
+            <p>Structural repair measured back to the manufacturer's published specifications, with driver-assist sensors recalibrated before delivery.</p>
+          </div>
+        </header>
+        <div class="offer__media">
+          <picture>
+            <source type="image/avif" srcset="images/work/silverado/silv-01.avif" />
+            <img loading="lazy" decoding="async" data-zoom src="images/work/silverado/silv-01.webp"
+               alt="2022 Chevy Silverado rear view after repair with new OEM bumper and tailgate" width="480" height="640" />
+          </picture>
+          <div class="offer__before" data-offer-before>
+            <span class="offer__tag data">Before</span>
             <picture>
-              <source type="image/avif" srcset="images/work/gmc-sierra/gmc-06.avif" />
-              <img loading="lazy" decoding="async" src="images/work/gmc-sierra/gmc-06.webp"
-                 alt="2011 GMC Sierra with rear quarter and bumper collision damage, before repair" width="480" height="640" />
+              <source type="image/avif" srcset="images/work/silverado/silv-04.avif" />
+              <img loading="lazy" decoding="async" data-zoom src="images/work/silverado/silv-04.webp"
+                 alt="The Silverado's crushed rear bumper and damaged tailgate corner before repair" width="480" height="640" />
             </picture>
-            <picture>
-              <source type="image/avif" srcset="images/work/gmc-sierra/gmc-02.avif" />
-              <img loading="lazy" decoding="async" class="compare__after"
-                 src="images/work/gmc-sierra/gmc-02.webp"
-                 alt="2011 GMC Sierra after rear collision repair and factory color match" width="480" height="640" />
-            </picture>
-            <button type="button" class="compare__flag compare__flag--before" aria-label="Slide to the full before photo">Before</button>
-            <button type="button" class="compare__flag compare__flag--after" aria-label="Slide to the full after photo">After</button>
-            <span class="compare__handle" aria-hidden="true"></span>
-            <input type="range" min="0" max="100" value="55" aria-label="Drag to compare before and after" />
           </div>
         </div>
-      </div>
-      <div class="proof__spec reveal">
-        <p class="data data--live">Previous Work</p>
-        <h3 class="display display--md">2011 GMC Sierra</h3>
-      </div>
-    </article>
+        <a class="data offer__link" href="services/collision-frame-repair">View Service →</a>
+      </article>
+      <article class="offer spec-frame reveal">
+        <span class="tick" aria-hidden="true"></span>
+        <header class="offer__head">
+          <span class="offer__num data" aria-hidden="true">02</span>
+          <div>
+            <h3><a href="services/paint-coating-detailing">Paint Matching</a></h3>
+            <p>We read your vehicle's color with a spectrophotometer and blend it into the neighboring panels so the repair line disappears.</p>
+          </div>
+        </header>
+        <div class="offer__media">
+          <picture>
+            <source type="image/avif" srcset="images/work/bmw-750i/bmw-04.avif" />
+            <img loading="lazy" decoding="async" data-zoom src="images/work/bmw-750i/bmw-04.webp"
+               alt="2023 BMW 750i after repair with all-new OEM parts and matched Frozen factory paint" width="480" height="640" />
+          </picture>
+          <div class="offer__before" data-offer-before>
+            <span class="offer__tag data">Before</span>
+            <picture>
+              <source type="image/avif" srcset="images/work/bmw-750i/bmw-13.avif" />
+              <img loading="lazy" decoding="async" data-zoom src="images/work/bmw-750i/bmw-13.webp"
+                 alt="2023 BMW 750i in the shop with front collision damage marked for repair" width="480" height="640" />
+            </picture>
+          </div>
+        </div>
+        <a class="data offer__link" href="services/paint-coating-detailing">View Service →</a>
+      </article>
+      <article class="offer spec-frame reveal">
+        <span class="tick" aria-hidden="true"></span>
+        <header class="offer__head">
+          <span class="offer__num data" aria-hidden="true">03</span>
+          <div>
+            <h3><a href="services/paint-coating-detailing">Ceramic &amp; Detailing</a></h3>
+            <p>A 9H ceramic layer bonded to corrected paint, with detailing held to a concours standard.</p>
+          </div>
+        </header>
+        <div class="offer__media">
+          <picture>
+            <source type="image/avif" srcset="images/work/range-rover/rr-02.avif" />
+            <img loading="lazy" decoding="async" data-zoom src="images/work/range-rover/rr-02.webp"
+               alt="2024 Range Rover side profile after repair, freshly detailed" width="480" height="640" />
+          </picture>
+        </div>
+        <a class="data offer__link" href="services/paint-coating-detailing">View Service →</a>
+      </article>
+      <article class="offer spec-frame reveal">
+        <span class="tick" aria-hidden="true"></span>
+        <header class="offer__head">
+          <span class="offer__num data" aria-hidden="true">04</span>
+          <div>
+            <h3><a href="oem-advocacy">OEM Advocacy</a></h3>
+            <p>We document what the factory procedure requires and handle the adjuster conversation, so only factory parts go on your vehicle.</p>
+          </div>
+        </header>
+        <div class="offer__media">
+          <picture>
+            <source type="image/avif" srcset="images/work/bmw-750i/bmw-10.avif" />
+            <img loading="lazy" decoding="async" data-zoom src="images/work/bmw-750i/bmw-10.webp"
+               alt="New OEM front bumper on a stand in the spray booth during refinishing" width="480" height="640" />
+          </picture>
+        </div>
+        <a class="data offer__link" href="oem-advocacy">View Service →</a>
+      </article>
+    </div>
+  </div>
+</section>
 
-    <!-- UNIT 02 · BMW 750I -->
-    <article class="proof__unit">
-      <div class="proof__media reveal">
-        <div class="spec-frame">
-          <span class="tick" aria-hidden="true"></span>
-          <div class="compare" data-compare>
+<!-- ================= BEFORE & AFTER · FANNED GALLERY ================= -->
+<section class="section section--rule fanwrap" aria-labelledby="ba-title">
+  <div class="wrap reveal">
+    <h2 id="ba-title" class="display display--lg">Before &amp; After</h2>
+    <p class="body-max" style="margin-top: var(--space-2);">Each card is a finished repair with its before photo tucked underneath. Open a card to see both photos side by side.</p>
+  </div>
+  <div class="fan" data-fan role="group" aria-roledescription="carousel" aria-label="Before and after repairs">
+    <ul class="fan__track" role="list">
+      <li class="fan__item" data-fan-item>
+        <button type="button" class="fan__card" data-pair-name="2023 BMW 750i" aria-label="Open before and after photos of the 2023 BMW 750i">
+          <span class="fan__before">
             <picture>
               <source type="image/avif" srcset="images/work/bmw-750i/bmw-13.avif" />
               <img loading="lazy" decoding="async" src="images/work/bmw-750i/bmw-13.webp"
                  alt="2023 BMW 750i in the shop with front collision damage marked for repair" width="480" height="640" />
             </picture>
+            <span class="fan__tag data" aria-hidden="true">Before</span>
+          </span>
+          <span class="fan__after">
             <picture>
               <source type="image/avif" srcset="images/work/bmw-750i/bmw-04.avif" />
-              <img loading="lazy" decoding="async" class="compare__after"
-                 src="images/work/bmw-750i/bmw-04.webp"
+              <img loading="lazy" decoding="async" src="images/work/bmw-750i/bmw-04.webp"
                  alt="2023 BMW 750i after repair with all-new OEM parts and matched Frozen factory paint" width="480" height="640" />
             </picture>
-            <button type="button" class="compare__flag compare__flag--before" aria-label="Slide to the full before photo">Before</button>
-            <button type="button" class="compare__flag compare__flag--after" aria-label="Slide to the full after photo">After</button>
-            <span class="compare__handle" aria-hidden="true"></span>
-            <input type="range" min="0" max="100" value="55" aria-label="Drag to compare before and after" />
-          </div>
-        </div>
-      </div>
-      <div class="proof__spec reveal">
-        <p class="data data--live">Previous Work</p>
-        <h3 class="display display--md">2023 BMW 750i</h3>
-      </div>
-    </article>
-
+          </span>
+          <span class="fan__num data" aria-hidden="true">001</span>
+        </button>
+        <p class="fan__name data data--white">2023 BMW 750i</p>
+      </li>
+      <li class="fan__item" data-fan-item>
+        <button type="button" class="fan__card" data-pair-name="2011 GMC Sierra" aria-label="Open before and after photos of the 2011 GMC Sierra">
+          <span class="fan__before">
+            <picture>
+              <source type="image/avif" srcset="images/work/gmc-sierra/gmc-06.avif" />
+              <img loading="lazy" decoding="async" src="images/work/gmc-sierra/gmc-06.webp"
+                 alt="2011 GMC Sierra with rear quarter and bumper collision damage, before repair" width="480" height="640" />
+            </picture>
+            <span class="fan__tag data" aria-hidden="true">Before</span>
+          </span>
+          <span class="fan__after">
+            <picture>
+              <source type="image/avif" srcset="images/work/gmc-sierra/gmc-02.avif" />
+              <img loading="lazy" decoding="async" src="images/work/gmc-sierra/gmc-02.webp"
+                 alt="2011 GMC Sierra after rear collision repair and factory color match" width="480" height="640" />
+            </picture>
+          </span>
+          <span class="fan__num data" aria-hidden="true">002</span>
+        </button>
+        <p class="fan__name data data--white">2011 GMC Sierra</p>
+      </li>
+      <li class="fan__item" data-fan-item>
+        <button type="button" class="fan__card" data-pair-name="2022 Chevy Silverado" aria-label="Open before and after photos of the 2022 Chevy Silverado">
+          <span class="fan__before">
+            <picture>
+              <source type="image/avif" srcset="images/work/silverado/silv-04.avif" />
+              <img loading="lazy" decoding="async" src="images/work/silverado/silv-04.webp"
+                 alt="The Silverado's crushed rear bumper and damaged tailgate corner before repair" width="480" height="640" />
+            </picture>
+            <span class="fan__tag data" aria-hidden="true">Before</span>
+          </span>
+          <span class="fan__after">
+            <picture>
+              <source type="image/avif" srcset="images/work/silverado/silv-01.avif" />
+              <img loading="lazy" decoding="async" src="images/work/silverado/silv-01.webp"
+                 alt="2022 Chevy Silverado rear view after repair with new OEM bumper and tailgate" width="480" height="640" />
+            </picture>
+          </span>
+          <span class="fan__num data" aria-hidden="true">003</span>
+        </button>
+        <p class="fan__name data data--white">2022 Chevy Silverado</p>
+      </li>
+      <li class="fan__item" data-fan-item>
+        <button type="button" class="fan__card" data-pair-name="2019 Ford F350" aria-label="Open before and after photos of the 2019 Ford F350">
+          <span class="fan__before">
+            <picture>
+              <source type="image/avif" srcset="images/work/f350/f350-05.avif" />
+              <img loading="lazy" decoding="async" src="images/work/f350/f350-05.webp"
+                 alt="The F350 as it arrived at the shop before repair" width="480" height="640" />
+            </picture>
+            <span class="fan__tag data" aria-hidden="true">Before</span>
+          </span>
+          <span class="fan__after">
+            <picture>
+              <source type="image/avif" srcset="images/work/f350/f350-02.avif" />
+              <img loading="lazy" decoding="async" src="images/work/f350/f350-02.webp"
+                 alt="2019 Ford Super Duty F350 front view after repair and refinish" width="480" height="640" />
+            </picture>
+          </span>
+          <span class="fan__num data" aria-hidden="true">004</span>
+        </button>
+        <p class="fan__name data data--white">2019 Ford F350</p>
+      </li>
+      <li class="fan__item" data-fan-item>
+        <button type="button" class="fan__card" data-pair-name="Aluminum F-150" aria-label="Open before and after photos of the Aluminum F-150">
+          <span class="fan__before">
+            <picture>
+              <source type="image/avif" srcset="images/work/aluminum/alu-07.avif" />
+              <img loading="lazy" decoding="async" src="images/work/aluminum/alu-07.webp"
+                 alt="Dented aluminum door skin on an F-150 before repair" width="480" height="640" />
+            </picture>
+            <span class="fan__tag data" aria-hidden="true">Before</span>
+          </span>
+          <span class="fan__after">
+            <picture>
+              <source type="image/avif" srcset="images/work/aluminum/alu-08.avif" />
+              <img loading="lazy" decoding="async" src="images/work/aluminum/alu-08.webp"
+                 alt="Green two-tone aluminum-bodied Ford F-150 after completed repair, front three-quarter view" width="480" height="640" />
+            </picture>
+          </span>
+          <span class="fan__num data" aria-hidden="true">005</span>
+        </button>
+        <p class="fan__name data data--white">Aluminum F-150</p>
+      </li>
+    </ul>
+    <div class="fan__nav">
+      <button type="button" class="fan__arrow" data-fan-dir="-1" aria-label="Previous vehicle">←</button>
+      <button type="button" class="fan__arrow" data-fan-dir="1" aria-label="Next vehicle">→</button>
+    </div>
   </div>
 </section>
 
@@ -802,7 +1051,7 @@
 <section class="section section--rule" id="recent-work" aria-label="Recent work gallery">
   <div class="wrap">
     <div class="reveal">
-      <h2 class="display display--lg" style="margin: 0.5rem 0 var(--space-2);">Fresh From the Booth</h2>
+      <h2 class="display display--lg" style="margin: 0 0 var(--space-2);">Fresh From the Booth</h2>
       <p class="body-max">Vehicles recently delivered back to their owners. Click any photo to
       open it full screen, then click again to zoom in on the finish.</p>
     </div>
@@ -888,67 +1137,195 @@
   </div>
 </section>
 
-<!-- ================= SERVICES INDEX ================= -->
-<section class="section section--rule">
-  <div class="wrap">
-    <h2 class="display display--lg reveal" style="margin: 0.5rem 0 var(--space-4);">Structure, Finish,<br />and the Claim.</h2>
-
-    <a class="svc-row reveal" href="services/collision-frame-repair">
-      <span class="data">S/01</span>
-      <h3>Collision Repair</h3>
-      <p>Structural repair, multi-panel reconstruction, unibody alignment, and
-      ADAS recalibration, all to factory specification.</p>
-      <span class="arrow">→</span>
-    </a>
-    <a class="svc-row reveal" href="services/paint-coating-detailing">
-      <span class="data">S/02</span>
-      <h3>Paint · Ceramic · Detailing</h3>
-      <p>Spectrophotometer-matched blending, ceramic UV and scratch protection,
-      and concours-level finishing.</p>
-      <span class="arrow">→</span>
-    </a>
-    <a class="svc-row reveal" href="oem-advocacy">
-      <span class="data">S/03</span>
-      <h3>OEM Advocacy</h3>
-      <p>We handle the paperwork, negotiate the adjuster, and mandate OEM parts
-      and proper blend procedures.</p>
-      <span class="arrow">→</span>
-    </a>
-  </div>
-</section>
-
-<!-- ================= REVIEWS ================= -->
-<section class="section section--rule">
-  <div class="wrap review">
-    <div class="review__score reveal">
-      <p class="display display--lg" style="line-height:1;">5.0<span style="color:var(--silver-dim); font-size:0.4em;"> / 5.0</span></p>
-      <p class="review__stars" aria-label="Five out of five stars">★★★★★</p>
+<!-- ================= TESTIMONIALS · MARQUEE ================= -->
+<!-- Reviews are quoted word for word from Google and Yelp. Never write or edit one. Each headline is a phrase lifted from its own review. -->
+<section class="section section--rule" aria-labelledby="voices-title">
+  <div class="wrap voices__head reveal">
+    <h2 id="voices-title" class="display display--lg">What Customers Say</h2>
+    <p class="body-max">Reviews from Google and Yelp, quoted as the customers wrote them.</p>
+    <div class="voices__score">
+      <p class="display display--md" style="line-height:1;">5.0<span style="color:var(--silver-dim); font-size:0.5em;"> / 5.0</span></p>
+      <p class="voices__stars" role="img" aria-label="Five out of five stars">★★★★★</p>
       <p class="data">By hundreds of customers through Google and Yelp</p>
     </div>
-    <div class="review__carousel reveal" data-review-carousel aria-live="polite">
-      <blockquote id="review-quote">
-        “Mike and his team did a fantastic job on my 2019 GMC Sierra 1500.
-        Excellent service, perfect paint match. My pickup came back better
-        than new.”
-      </blockquote>
-      <figcaption class="data" id="review-author">Zane G. · Google Review</figcaption>
-      <div class="review__nav">
-        <button type="button" class="review__arrow review__arrow--prev" id="review-prev" aria-label="Previous review">←</button>
-        <div class="review__dots" id="review-dots" aria-label="Review navigation"></div>
-        <button type="button" class="review__arrow review__arrow--next" id="review-next" aria-label="Next review">→</button>
-      </div>
+  </div>
+  <div class="voices__marquee" data-voices tabindex="0" role="region" aria-label="Customer reviews">
+    <div class="voices__track">
+      <ul class="voices__group" role="list">
+        <li>
+          <figure class="voice">
+            <h3>Better than new</h3>
+            <blockquote><p>Mike and his team did a fantastic job on my 2019 GMC Sierra 1500. Excellent service, perfect paint match. My pickup came back better than new.</p></blockquote>
+            <figcaption class="data">Zane G. · Google Review</figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure class="voice">
+            <h3>Knocked it out of the park</h3>
+            <blockquote><p>My car has custom &quot;Frozen&quot; factory paint from BMW. I was worried the paint wouldn't match. Mike promised he could do the job which he did! Knocked it out of the park, car is back together and you can't tell at all.</p></blockquote>
+            <figcaption class="data">Robert A. · Google Review</figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure class="voice">
+            <h3>100% recommend</h3>
+            <blockquote><p>I couldn't have asked for a better experience. The whole rig looks better than brand new. 100% recommend.</p></blockquote>
+            <figcaption class="data">Aaron B. · Google Review</figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure class="voice">
+            <h3>The cost was exactly what was quoted</h3>
+            <blockquote><p>I would highly reccomend MKC to anyone in need of body work or insurance repairs. They got my car in and repaired within days of the estimate, and the cost was exactly what was quoted.</p></blockquote>
+            <figcaption class="data">Natalie K. · Yelp Review</figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure class="voice">
+            <h3>Would give ten stars if I could</h3>
+            <blockquote><p>Amazing shop! Would give ten stars if I could. Mike and his team took the best care of me and my car. He was reassuring from the start and kept constant communication throughout.</p></blockquote>
+            <figcaption class="data">Alex L. · Yelp Review</figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure class="voice">
+            <h3>The quality of the work is phenomenal</h3>
+            <blockquote><p>There are not enough words to describe the amazing experience I have had with this shop. The customer service is on point, and the quality of the work is phenomenal.</p></blockquote>
+            <figcaption class="data">Lindsay D. · Yelp Review</figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure class="voice">
+            <h3>Mike made it easy from start to finish</h3>
+            <blockquote><p>Holy cow, I've never had a better car-related experience. My Explorer got hit in a parking lot and I dreaded the whole process. Mike made it easy from start to finish.</p></blockquote>
+            <figcaption class="data">Michele M. · Yelp Review</figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure class="voice">
+            <h3>Above and beyond</h3>
+            <blockquote><p>If there was an option for more than five stars I would. Mikey and his team went above and beyond to make my car not only look better but actually perform better too.</p></blockquote>
+            <figcaption class="data">June S. · Yelp Review</figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure class="voice">
+            <h3>Exceeded our expectations</h3>
+            <blockquote><p>Highly recommend MKC! We took my wife's new Expedition for body damage. They exceeded our expectations with quick turnaround, excellent communication, and a flawless result.</p></blockquote>
+            <figcaption class="data">Ben J. · Yelp Review</figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure class="voice">
+            <h3>If you want the job done right</h3>
+            <blockquote><p>If you want the job done right, Mike's your guy. My car was rear ended and he dealt with the insurance and made sure everything was done right. Came back good as new.</p></blockquote>
+            <figcaption class="data">Bailey P. · Yelp Review</figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure class="voice">
+            <h3>Mike dealt with the insurer for me</h3>
+            <blockquote><p>Mike Knight Customs is amazing! I got hit by a commercial truck and had a horrible time with insurance. Mike dealt with the insurer for me and got everything resolved properly.</p></blockquote>
+            <figcaption class="data">Abby C. · Yelp Review</figcaption>
+          </figure>
+        </li>
+      </ul>
     </div>
   </div>
 </section>
 
-<!-- ================= FINAL CTA ================= -->
-<section class="cta-final">
-  <div class="wrap cta-final__inner reveal">
-    <h2 class="display display--lg">Start with a<br />free estimate.</h2>
-    <p class="lede">Estimates are free and we deal with your insurer directly. The work is warrantied for as long as you own the vehicle.</p>
-    <div style="display:flex; gap: var(--space-2); flex-wrap: wrap;">
-      <a class="btn btn--primary" href="contact">Request a Quote <span class="arrow">→</span></a>
+<!-- ================= CLOSING BLOCK · ESTIMATE + QUOTE FORM ================= -->
+<section class="cta-final" id="quote" aria-labelledby="quote-title">
+  <div class="wrap cta-final__inner">
+    <div class="cta-final__copy reveal">
+      <h2 id="quote-title" class="display display--lg">Start with a<br />free estimate.</h2>
+      <p class="lede">Estimates are free and we deal with your insurer directly. The work is warrantied for as
+      long as you own the vehicle.</p>
       <a class="btn btn--ghost" href="tel:+15302149949">Call (530) 214-9949</a>
+    </div>
+    <div class="reveal">
+      <!-- Same markup and Web3Forms endpoint as contact.html. The submit handler
+           lives in js/mkc.js and binds to #intake-form on whichever page has it. -->
+      <form class="form" id="intake-form" action="https://api.web3forms.com/submit" method="post"
+            data-clarity-mask="True">
+        <input type="hidden" name="access_key" value="de055d4e-38e6-425f-afe7-29bea86e84c6" />
+        <input type="hidden" name="subject" value="New Quote Request · MKC Website" />
+        <input type="hidden" name="from_name" value="MKC Website Intake" />
+        <input type="checkbox" name="botcheck" class="form__botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+        <div class="form__row">
+          <div class="field">
+            <label for="f-name">Full Name <span class="req">Req</span></label>
+            <input id="f-name" name="name" type="text" autocomplete="name" placeholder="Your name" required />
+          </div>
+          <div class="field">
+            <label for="f-phone">Phone <span class="req">Req</span></label>
+            <input id="f-phone" name="phone" type="tel" autocomplete="tel" placeholder="(530) 555-0100" required />
+          </div>
+        </div>
+
+        <div class="form__row">
+          <div class="field">
+            <label for="f-email">Email</label>
+            <input id="f-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" />
+          </div>
+          <div class="field">
+            <label for="f-vehicle">Vehicle · Year / Make / Model <span class="req">Req</span></label>
+            <input id="f-vehicle" name="vehicle" type="text" placeholder="e.g. 2022 Mercedes-AMG GLE53" required />
+          </div>
+        </div>
+
+        <div class="form__row form__row--full">
+          <div class="field">
+            <label for="f-carrier">Insurance Carrier</label>
+            <select id="f-carrier" name="carrier">
+              <option value="" selected>Select your carrier</option>
+              <option value="state-farm">State Farm</option>
+              <option value="allstate">Allstate</option>
+              <option value="geico">GEICO</option>
+              <option value="progressive">Progressive</option>
+              <option value="other">Other carrier</option>
+              <option value="self-pay">Paying out of pocket</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form__row form__row--full">
+          <div class="field">
+            <label for="f-damage">Description of Damage <span class="req">Req</span></label>
+            <textarea id="f-damage" name="damage" placeholder="What happened, and where is the damage? Include your claim number if you have one. We'll take it from there." required></textarea>
+          </div>
+        </div>
+
+        <div class="form__note">
+          <span class="data data--live">Photos</span>
+          <div>
+            <p>To write your estimate, we need photos of:</p>
+            <ol class="form__photos" role="list">
+              <li><strong>The VIN.</strong> Look through the windshield on the
+              driver's side, or check the sticker in the driver's door jamb.</li>
+              <li><strong>All four corners.</strong> One from each corner, with
+              the whole vehicle in the shot.</li>
+              <li><strong>The damage.</strong> Every damaged area, up close and
+              from a few steps back.</li>
+            </ol>
+            <p>After you submit, email them to
+            <a href="mailto:mikeknightcustoms@hotmail.com?subject=Damage%20Photos%20-%20Quote%20Request" style="color: var(--mkc-green); text-decoration: underline; text-underline-offset: 3px;">mikeknightcustoms@hotmail.com</a>.
+            Include your name and vehicle in the email so we can match them to
+            your intake.</p>
+          </div>
+        </div>
+
+        <div class="form__submit">
+          <button class="btn btn--primary" type="submit">Submit Intake <span class="arrow">→</span></button>
+        </div>
+
+        <p class="form__privacy">We use what you send here to write your estimate
+        and nothing else. Read the <a href="privacy">privacy policy</a>.</p>
+
+        <p class="form__status data" id="form-status" role="status" aria-live="polite"
+           data-clarity-mask="True"></p>
+      </form>
     </div>
   </div>
 </section>
