@@ -46,9 +46,22 @@ if (heroVideo) {
     heroPause.textContent = userPaused ? 'Play video' : 'Pause video';
     heroPause.setAttribute('aria-pressed', userPaused ? 'true' : 'false');
   };
+  // Belt and braces for mobile autoplay: set muted as a property too, and if
+  // the browser refuses (iOS Low Power Mode does), retry on the first tap.
+  heroVideo.muted = true;
+  let retryArmed = false;
+  const armRetry = () => {
+    if (retryArmed) return;
+    retryArmed = true;
+    const retry = () => {
+      ['touchend', 'click', 'keydown'].forEach((ev) => document.removeEventListener(ev, retry));
+      if (!userPaused && !reduceMotion.matches) heroVideo.play().catch(() => {});
+    };
+    ['touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, retry, { passive: true }));
+  };
   const play = () => {
     const attempt = heroVideo.play();
-    if (attempt && attempt.catch) attempt.catch(() => {});
+    if (attempt && attempt.catch) attempt.catch(armRetry);
   };
 
   heroVideo.addEventListener('playing', () => {
