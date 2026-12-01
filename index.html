@@ -7,7 +7,7 @@
 <link rel="preload" as="font" type="font/woff2" href="fonts/archivo-var-latin.woff2" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="fonts/plex-mono-400-latin.woff2" crossorigin />
 <link rel="stylesheet" href="fonts/fonts.css" />
-<link rel="stylesheet" href="css/mkc.css?v=20261130e" />
+<link rel="stylesheet" href="css/mkc.css?v=20261130f" />
 <link rel="preload" as="image" type="image/avif" href="images/hero/mkc-hero-poster-1600.avif" imagesrcset="images/hero/mkc-hero-poster-960.avif 960w, images/hero/mkc-hero-poster-1600.avif 1600w" imagesizes="100vw" fetchpriority="high" />
 <link rel="icon" href="images/favicon.ico" sizes="48x48" />
 <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png" />
@@ -757,10 +757,8 @@
   </div>
   <!-- Engine sound. Off by default, plays only on click, never autoplays.
        Self-contained so it can move to the new hero video later: the button,
-       the <audio> and the [data-sound] block in js/mkc.js are all there is.
-       Hidden until audio/engine-rev.mp3 and .ogg exist. Remove the hidden
-       attribute once they are in the repo. -->
-  <button class="hero__sound" type="button" data-sound aria-pressed="false" aria-label="Play engine sound" hidden>
+       the <audio> and the [data-sound] block in js/mkc.js are all there is. -->
+  <button class="hero__sound" type="button" data-sound aria-pressed="false" aria-label="Play engine sound">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 10v4M7 6v12M11 9v6M15 4v16M19 8v8"/></svg>
     <span class="data">Sound</span>
   </button>
@@ -1424,8 +1422,8 @@
   </div>
 </footer>
 
-<script defer src="js/mkc.js?v=20261130e"></script>
-<script defer src="js/mkc-consent.js?v=20261130e"></script>
+<script defer src="js/mkc.js?v=20261130f"></script>
+<script defer src="js/mkc-consent.js?v=20261130f"></script>
 <script defer src="js/mkc-analytics.js"></script>
 </body>
 </html>
