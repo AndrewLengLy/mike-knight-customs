@@ -222,8 +222,8 @@ document.querySelectorAll('[data-compare]').forEach((unit) => {
 
 // Before/after gallery wheel. Without this block (no JS, or reduced motion)
 // the markup is a scrollable row. With it, the cards sit on one large circle
-// that turns under a drag and settles on the nearest card. A click opens the
-// side-by-side viewer.
+// that turns under a drag and settles on the nearest card. A click swaps a
+// card's after photo for its before photo.
 (() => {
   const fan = document.querySelector('[data-fan]');
   if (!fan) return;
@@ -232,104 +232,26 @@ document.querySelectorAll('[data-compare]').forEach((unit) => {
   if (!n) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // ---- side-by-side viewer, built on the lightbox shell
-  const pb = document.createElement('div');
-  pb.className = 'lightbox pairbox';
-  pb.setAttribute('role', 'dialog');
-  pb.setAttribute('aria-modal', 'true');
-  pb.setAttribute('aria-label', 'Before and after photos');
-  pb.hidden = true;
-  pb.innerHTML = [
-    '<div class="lightbox__bar">',
-    '  <p class="data lightbox__caption"></p>',
-    '  <button type="button" class="lightbox__close" aria-label="Close before and after photos">Close ✕</button>',
-    '</div>',
-    '<div class="lightbox__stage pairbox__stage">',
-    '  <figure class="pairbox__fig"><span class="offer__tag data">Before</span><picture data-slot="before"></picture></figure>',
-    '  <figure class="pairbox__fig pairbox__fig--after"><span class="offer__tag data">After</span><picture data-slot="after"></picture></figure>',
-    '</div>',
-    '<div class="lightbox__bar lightbox__bar--foot">',
-    '  <button type="button" class="lightbox__arrow" data-dir="-1" aria-label="Previous vehicle">← Prev</button>',
-    '  <p class="data lightbox__hint">Esc to close</p>',
-    '  <button type="button" class="lightbox__arrow" data-dir="1" aria-label="Next vehicle">Next →</button>',
-    '</div>'
-  ].join('\n');
-  document.body.appendChild(pb);
-  const pbCaption = pb.querySelector('.lightbox__caption');
-  const pbClose = pb.querySelector('.lightbox__close');
-  let pbIdx = 0;
-  let pbFocus = null;
-  let pbY = 0;
-
-  const fill = (slot, src) => {
-    const target = pb.querySelector('[data-slot="' + slot + '"]');
-    target.innerHTML = src.innerHTML;
-    const im = target.querySelector('img');
-    if (im) { im.removeAttribute('loading'); }
+  // A click swaps the card's two photos: the before shot comes to the front
+  // and the finished one tucks under it. Clicking again swaps them back.
+  const flip = (card) => {
+    const on = card.classList.toggle('is-flipped');
+    const name = card.dataset.pairName;
+    card.setAttribute('aria-pressed', on ? 'true' : 'false');
+    card.setAttribute('aria-label', (on ? 'Show the after photo of the ' : 'Show the before photo of the ') + name);
   };
-  const pbShow = (i) => {
-    pbIdx = (i + n) % n;
-    const card = items[pbIdx].querySelector('.fan__card');
-    fill('before', card.querySelector('.fan__before picture'));
-    fill('after', card.querySelector('.fan__after picture'));
-    pbCaption.textContent = (pbIdx + 1) + ' / ' + n + ' · ' + card.dataset.pairName;
-  };
-  const pbOpen = (i) => {
-    pbFocus = document.activeElement;
-    pbY = window.scrollY;
-    pb.hidden = false;
-    document.body.style.position = 'fixed';
-    document.body.style.top = '-' + pbY + 'px';
-    document.body.style.left = '0';
-    document.body.style.right = '0';
-    document.body.style.overflow = 'hidden';
-    pbShow(i);
-    pbClose.focus();
-  };
-  const pbShut = () => {
-    pb.hidden = true;
-    document.body.style.position = '';
-    document.body.style.top = '';
-    document.body.style.left = '';
-    document.body.style.right = '';
-    document.body.style.overflow = '';
-    const behavior = document.documentElement.style.scrollBehavior;
-    document.documentElement.style.scrollBehavior = 'auto';
-    window.scrollTo(0, pbY);
-    document.documentElement.style.scrollBehavior = behavior;
-    if (pbFocus) pbFocus.focus();
-  };
-  pbClose.addEventListener('click', pbShut);
-  pb.querySelector('.pairbox__stage').addEventListener('click', (e) => {
-    if (e.target.classList.contains('pairbox__stage')) pbShut();
-  });
-  pb.querySelectorAll('.lightbox__arrow').forEach((btn) => {
-    btn.addEventListener('click', () => pbShow(pbIdx + parseInt(btn.dataset.dir, 10)));
-  });
-  document.addEventListener('keydown', (e) => {
-    if (pb.hidden) return;
-    if (e.key === 'Escape') { pbShut(); return; }
-    if (e.key === 'ArrowLeft') { pbShow(pbIdx - 1); return; }
-    if (e.key === 'ArrowRight') { pbShow(pbIdx + 1); return; }
-    if (e.key === 'Tab') {
-      const stops = pb.querySelectorAll('button');
-      const first = stops[0];
-      const last = stops[stops.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      else if (!pb.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
-    }
-  });
 
   // ---- the wheel
   let dragged = false;
-  items.forEach((item, i) => {
-    item.querySelector('.fan__card').addEventListener('click', (e) => {
+  const bind = (item) => {
+    const card = item.querySelector('.fan__card');
+    card.addEventListener('click', (e) => {
       if (dragged) { e.preventDefault(); return; }
-      pbOpen(i);
+      flip(card);
     });
-  });
-  if (reduced) return;   // static row: clicks still open the viewer
+  };
+  items.forEach(bind);
+  if (reduced) return;   // static row: clicks still swap the photos
 
   const track = fan.querySelector('.fan__track');
   const STEP = 15.5;                       // degrees between neighbouring cards
@@ -338,14 +260,11 @@ document.querySelectorAll('[data-compare]').forEach((unit) => {
   // for keyboard and screen reader users.
   const slots = items.slice();
   while (slots.length < 10) {
-    items.forEach((item, i) => {
+    items.forEach((item) => {
       const twin = item.cloneNode(true);
       twin.setAttribute('aria-hidden', 'true');
       twin.inert = true;
-      twin.querySelector('.fan__card').addEventListener('click', (e) => {
-        if (dragged) { e.preventDefault(); return; }
-        pbOpen(i);
-      });
+      bind(twin);
       track.appendChild(twin);
       slots.push(twin);
     });

@@ -55,7 +55,7 @@ MKC (root)
 **Fluid scale**: type (`--step--1` … `--step-4`) and rhythm (`--space-2` … `--space-6`)
 are `clamp()` ramps with hard upper bounds, so a 1920px display gets the same
 capped sizes as a 1440px one rather than continuing to grow. Content container
-is `--max-w: 1320px`. There is no phone-only spacing override: the clamps handle it.
+is `--max-w: 1680px`, split by twelfths. There is no phone-only spacing override: the clamps handle it.
 
 | Token | 375px | 1440px+ |
 |---|---|---|
@@ -151,10 +151,10 @@ Page-scoped, despite the shared-looking names. Each is defined only in its own
 page's `<style>` block and has no rule in the global stylesheet. Promote one
 into `css/mkc.css` before using it on a second page rather than copying the
 block:
-- `.offer`, `.fan`, `.pairbox`, `.voices`, `.hero__sound`: homepage sections
+- `.offer`, `.fan`, `.voices`, `.hero__sound`: homepage sections
   added November 2026. The 2x2 service cards with a before photo hanging off
-  the frame corner, the fanned before/after gallery and its side-by-side
-  viewer, the review marquee, and the engine sound toggle. Defined in
+  the frame corner, the before/after gallery wheel, whose cards swap to the before photo on
+  click, the review marquee, and the engine sound toggle. Defined in
   `index.html`, with behavior in `js/mkc.js`. The gallery and marquee fall
   back to a plain scrollable row under `prefers-reduced-motion` and without JS
 - `.matrix`: technical contrast table (OEM column tinted green). Defined in

@@ -44,7 +44,11 @@
   --space-6: clamp(3.25rem, 2.30rem + 4.00vw, 5.5rem);
 
   --gutter: clamp(1.15rem, 2.6vw, 3rem);
-  --max-w: 1320px;
+  /* Site grid: one 12-column container. 1680px lets a 1920px desktop use its
+     width (about 1580px of content inside the gutters) and still caps the
+     measure on wider screens. Every section sits in .wrap and splits it by
+     twelfths: 6/6, 4/8, 5/7, 7/5. */
+  --max-w: 1680px;
 }
 
 /* ---------- 02 · RESET & BASE ---------- */
