@@ -220,9 +220,10 @@ document.querySelectorAll('[data-compare]').forEach((unit) => {
   });
 })();
 
-// Fanned before/after gallery. Without this block (no JS, or reduced motion)
-// the markup is a scrollable row. With it, cards spread along a curve around
-// the active one, rotate slowly, and open a side-by-side viewer on click.
+// Before/after gallery wheel. Without this block (no JS, or reduced motion)
+// the markup is a scrollable row. With it, the cards sit on one large circle
+// that turns under a drag and settles on the nearest card. A click opens the
+// side-by-side viewer.
 (() => {
   const fan = document.querySelector('[data-fan]');
   if (!fan) return;
@@ -230,7 +231,6 @@ document.querySelectorAll('[data-compare]').forEach((unit) => {
   const n = items.length;
   if (!n) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const narrow = window.matchMedia('(max-width: 720px)');
 
   // ---- side-by-side viewer, built on the lightbox shell
   const pb = document.createElement('div');
@@ -321,78 +321,119 @@ document.querySelectorAll('[data-compare]').forEach((unit) => {
     }
   });
 
-  // ---- the fan itself
-  let active = 0;
-  let timer = null;
+  // ---- the wheel
   let dragged = false;
   items.forEach((item, i) => {
     item.querySelector('.fan__card').addEventListener('click', (e) => {
-      if (dragged) { e.preventDefault(); dragged = false; return; }
+      if (dragged) { e.preventDefault(); return; }
       pbOpen(i);
     });
   });
   if (reduced) return;   // static row: clicks still open the viewer
 
-  fan.classList.add('is-fan');
-  const half = Math.floor(n / 2);
-  const layout = () => {
+  const track = fan.querySelector('.fan__track');
+  const STEP = 15.5;                       // degrees between neighbouring cards
+  // Five pairs do not fill the visible arc, so the set is repeated until the
+  // wheel has at least ten slots. Copies are inert: one of each card is enough
+  // for keyboard and screen reader users.
+  const slots = items.slice();
+  while (slots.length < 10) {
     items.forEach((item, i) => {
-      let o = i - active;
-      if (o > half) o -= n;
-      if (o < -half) o += n;
-      item.style.setProperty('--o', o);
-      item.style.zIndex = String(10 - Math.abs(o));
-      item.classList.toggle('is-far', Math.abs(o) > 2);
-      // on a phone only the centered card is on screen, so only it takes focus
-      item.inert = narrow.matches && o !== 0;
+      const twin = item.cloneNode(true);
+      twin.setAttribute('aria-hidden', 'true');
+      twin.inert = true;
+      twin.querySelector('.fan__card').addEventListener('click', (e) => {
+        if (dragged) { e.preventDefault(); return; }
+        pbOpen(i);
+      });
+      track.appendChild(twin);
+      slots.push(twin);
+    });
+  }
+  const total = slots.length;
+  const span = total * STEP;
+  fan.classList.add('is-fan');
+
+  let angle = 0;                           // wheel rotation in degrees
+  const last = new Array(total).fill(null);
+  const paint = () => {
+    slots.forEach((item, i) => {
+      let a = (i * STEP + angle) % span;
+      if (a > span / 2) a -= span;
+      if (a < -span / 2) a += span;
+      // a card that wraps from one end of the wheel to the other must jump,
+      // not sweep back across the visible arc
+      const jump = last[i] !== null && Math.abs(a - last[i]) > span / 2;
+      if (jump) item.style.transition = 'none';
+      item.style.setProperty('--a', a.toFixed(3));
+      item.style.zIndex = String(12 - Math.min(11, Math.round(Math.abs(a) / STEP)));
+      if (jump) { void item.offsetWidth; item.style.transition = ''; }
+      last[i] = a;
     });
   };
-  const go = (d) => { active = (active + d + n) % n; layout(); };
-  const run = () => { clearInterval(timer); timer = setInterval(() => go(1), 5000); };
-  const halt = () => { clearInterval(timer); timer = null; };
-  let onScreen = false;
-  // Hover and keyboard focus pause it independently, so leaving with the
-  // mouse does not restart the rotation under someone tabbing through cards.
-  // A mouse click also focuses the arrow it lands on; :focus-visible keeps
-  // that from holding the rotation after the pointer has gone.
-  let hovering = false;
-  let focused = false;
-  const sync = () => { if (onScreen && !hovering && !focused && pb.hidden) run(); else halt(); };
+  const settle = (extra) => {
+    angle = Math.round((angle + (extra || 0)) / STEP) * STEP;
+    paint();
+  };
+  const turn = (d) => { angle -= d * STEP; paint(); };
 
-  fan.addEventListener('mouseenter', () => { hovering = true; sync(); });
-  fan.addEventListener('mouseleave', () => { hovering = false; sync(); });
-  fan.addEventListener('focusin', (e) => { focused = e.target.matches(':focus-visible'); sync(); });
-  fan.addEventListener('focusout', () => { focused = false; sync(); });
-  new IntersectionObserver((entries) => {
-    onScreen = entries[0].isIntersecting;
-    sync();
-  }, { threshold: 0.2 }).observe(fan);
-  new MutationObserver(sync).observe(pb, { attributes: true, attributeFilter: ['hidden'] });
-  narrow.addEventListener('change', layout);
-
-  fan.querySelectorAll('[data-fan-dir]').forEach((btn) => {
-    btn.addEventListener('click', () => go(parseInt(btn.dataset.fanDir, 10)));
-  });
-
-  // drag or swipe. A vertical move belongs to the page.
-  const track = fan.querySelector('.fan__track');
+  // drag: the wheel follows the pointer, then settles with a little carry
+  const perPx = () => STEP / (items[0].offsetWidth * 1.21);
   let down = null;
-  track.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; dragged = false; });
-  track.addEventListener('pointerup', (e) => {
-    if (!down) return;
+  track.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    down = { x: e.clientX, y: e.clientY, a: angle, t: performance.now(), lx: e.clientX, lt: performance.now(), v: 0, live: false, id: e.pointerId };
+    dragged = false;
+  });
+  track.addEventListener('pointermove', (e) => {
+    if (!down || e.pointerId !== down.id) return;
     const dx = e.clientX - down.x;
     const dy = e.clientY - down.y;
-    down = null;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    if (!down.live) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      if (Math.abs(dy) > Math.abs(dx)) { down = null; return; }   // vertical: the page scrolls
+      down.live = true;
       dragged = true;
-      go(dx < 0 ? 1 : -1);
-      setTimeout(() => { dragged = false; }, 50);
+      fan.classList.add('is-dragging');
+      track.setPointerCapture(e.pointerId);
     }
+    const now = performance.now();
+    if (now > down.lt) down.v = (e.clientX - down.lx) / (now - down.lt);
+    down.lx = e.clientX; down.lt = now;
+    angle = down.a + dx * perPx();
+    paint();
   });
-  track.addEventListener('pointercancel', () => { down = null; });
+  const release = () => {
+    if (!down) return;
+    const carry = down.live ? Math.max(-2, Math.min(2, down.v * 180 * perPx() / STEP)) * STEP : 0;
+    const wasLive = down.live;
+    down = null;
+    if (!wasLive) return;
+    fan.classList.remove('is-dragging');
+    settle(carry);
+    setTimeout(() => { dragged = false; }, 60);
+  };
+  track.addEventListener('pointerup', release);
+  track.addEventListener('pointercancel', release);
   track.addEventListener('dragstart', (e) => e.preventDefault());
 
-  layout();
+  // keyboard: arrows turn the wheel, and tabbing to a card brings it to centre
+  fan.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); turn(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); turn(1); }
+  });
+  items.forEach((item, i) => {
+    item.querySelector('.fan__card').addEventListener('focus', (e) => {
+      if (!e.target.matches(':focus-visible')) return;
+      let a = (i * STEP + angle) % span;
+      if (a > span / 2) a -= span;
+      if (a < -span / 2) a += span;
+      angle -= a;
+      paint();
+    });
+  });
+
+  paint();
 })();
 
 // Engine sound toggle. Never autoplays: the audio element is preload="none"
