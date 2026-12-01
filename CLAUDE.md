@@ -174,6 +174,10 @@ operational material, not code docs:
   `contact.html`, each inside that page's own `<style>` block. If you need one on
   a second page, promote it into `css/mkc.css` rather than copying the block.
   `ARCHITECTURE.md` section 2 splits its component list on the same line.
+- `css/mkc.css`, `js/mkc.js` and `js/mkc-consent.js` are linked with a `?v=`
+  query on every page. Browsers keep CSS and JS for a day, so a change that
+  moves markup, styles or behavior between files breaks returning visitors
+  until the query changes. Bump the value on every page in the same commit.
 - The primary nav is duplicated in every HTML file. When adding, removing or
   renaming a page, update the nav block in **every** page.
 
