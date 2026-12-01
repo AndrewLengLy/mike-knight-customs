@@ -499,7 +499,8 @@
 /* captions sit nearer the wheel's centre than the cards do, where the arc is
    tighter, so they are inset to stay clear of the neighbouring card's */
 .fan__cap { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); margin-top: 0.6rem; padding-inline: 8%; }
-.fan__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.05em; }
+.fan__name { letter-spacing: 0.05em; line-height: 1.35; }
+.fan__num { flex-shrink: 0; }
 .fan__num { color: var(--silver); }
 .fan__card:focus-visible { outline: 1px solid var(--mkc-green); outline-offset: 4px; }
 .fan__title { text-align: center; padding: var(--space-4) var(--gutter) var(--space-6); display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
