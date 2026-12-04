@@ -151,10 +151,11 @@ Page-scoped, despite the shared-looking names. Each is defined only in its own
 page's `<style>` block and has no rule in the global stylesheet. Promote one
 into `css/mkc.css` before using it on a second page rather than copying the
 block:
-- `.offer`, `.fan`, `.voices`, `.hero__sound`: homepage sections
+- `.offer`, `.fan`, `.voices`, `.roar`: homepage sections
   added November 2026. The 2x2 service cards with a before photo hanging off
   the frame corner, the before/after gallery wheel, whose cards swap to the before photo on
-  click, the review marquee, and the engine sound toggle. Defined in
+  click, the review marquee, and the "Sound of MKC" engine audio player under the
+  work gallery (the hero film stays silent). Defined in
   `index.html`, with behavior in `js/mkc.js`. The gallery and marquee fall
   back to a plain scrollable row under `prefers-reduced-motion` and without JS
 - `.matrix`: technical contrast table (OEM column tinted green). Defined in
