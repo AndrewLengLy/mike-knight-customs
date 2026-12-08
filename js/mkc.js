@@ -1,5 +1,5 @@
 /* MKC shared behaviors: nav, reveals, comparators, review marquee, service
-   cards, fanned gallery, engine sound player, quote form, photo lightbox,
+   cards, fanned gallery, quote form, photo lightbox,
    legal-page disclosures */
 
 // Mobile nav
@@ -366,86 +366,6 @@ document.querySelectorAll('[data-compare]').forEach((unit) => {
   });
 
   paint();
-})();
-
-// Engine sound player ("The Sound of MKC" on the homepage). Never autoplays:
-// the <audio> is preload="none" and only a press starts it. Without JS the
-// native controls stay visible; with JS they hide behind the custom button.
-// Only one sound plays at a time: starting this one pauses any other media
-// with audio on the page, and anything else that starts pauses this one.
-(() => {
-  const root = document.querySelector('[data-roar]');
-  if (!root) return;
-  const audio = root.querySelector('[data-roar-audio]');
-  const btn = root.querySelector('[data-roar-btn]');
-  const label = root.querySelector('[data-roar-label]');
-  const meter = root.querySelector('[data-roar-meter]');
-  const fill = root.querySelector('[data-roar-fill]');
-  const stateEl = root.querySelector('[data-roar-state]');
-  const timeEl = root.querySelector('[data-roar-time]');
-  if (!audio || !btn) return;
-
-  audio.controls = false;
-  audio.removeAttribute('controls');
-  audio.hidden = true;
-  btn.hidden = false;
-  if (meter) meter.hidden = false;
-
-  const fmt = (t) => {
-    const s = Math.max(0, Math.floor(t || 0));
-    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-  };
-  const total = () => (isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 10);
-  const paintTime = () => {
-    if (fill) fill.style.transform = 'scaleX(' + Math.min(1, audio.currentTime / total()) + ')';
-    if (timeEl) timeEl.textContent = fmt(audio.currentTime) + ' / ' + fmt(total());
-  };
-  let raf = 0;
-  const tick = () => { paintTime(); raf = requestAnimationFrame(tick); };
-
-  const set = (playing) => {
-    root.classList.toggle('is-playing', playing);
-    btn.classList.toggle('is-playing', playing);
-    btn.setAttribute('aria-label', playing ? 'Pause engine sound' : 'Hear it roar, play engine sound');
-    if (label) label.textContent = playing ? 'Pause' : 'Hear it roar';
-    if (stateEl) stateEl.textContent = playing ? 'Now playing' : (audio.currentTime > 0 && !audio.ended ? 'Paused' : 'Cold start');
-    cancelAnimationFrame(raf);
-    if (playing) tick(); else paintTime();
-  };
-
-  let pending = false;
-  btn.addEventListener('click', () => {
-    if (pending) return;
-    if (audio.paused) {
-      if (audio.ended) audio.currentTime = 0;
-      pending = true;
-      const attempt = audio.play();
-      if (attempt && attempt.then) {
-        attempt.catch(() => set(false)).finally(() => { pending = false; });
-      } else {
-        pending = false;
-      }
-    } else {
-      audio.pause();
-    }
-  });
-  audio.addEventListener('playing', () => set(true));
-  audio.addEventListener('pause', () => set(false));
-  audio.addEventListener('ended', () => { set(false); audio.currentTime = 0; paintTime(); });
-  audio.addEventListener('loadedmetadata', paintTime);
-
-  // No overlapping playback. Media events do not bubble, so listen in capture.
-  document.addEventListener('play', (e) => {
-    const el = e.target;
-    if (!(el instanceof HTMLMediaElement)) return;
-    if (el === audio) {
-      document.querySelectorAll('audio, video').forEach((m) => {
-        if (m !== audio && !m.muted && !m.paused) m.pause();
-      });
-    } else if (!el.muted && !audio.paused) {
-      audio.pause();
-    }
-  }, true);
 })();
 
 // Quote form (Web3Forms). Binds to #intake-form on whichever page carries it:
